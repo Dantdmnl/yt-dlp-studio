@@ -4,6 +4,9 @@ import os
 import signal
 import subprocess
 
+# Defined only on Windows; the fallback keeps Windows code paths testable elsewhere.
+CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+
 
 def hide_child_windows() -> None:
     """Hide helpers in GUI/background hosts, including dependency shell calls."""
@@ -89,7 +92,7 @@ def own_process_tree(process):
 
 def window_kwargs() -> dict:
     if os.name == "nt":
-        return {"creationflags": subprocess.CREATE_NO_WINDOW}
+        return {"creationflags": CREATE_NO_WINDOW}
     return {"start_new_session": True}
 
 
@@ -104,7 +107,7 @@ def terminate_tree(process: subprocess.Popen, tree=None) -> None:
         if os.name == "nt":
             subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           timeout=10, creationflags=subprocess.CREATE_NO_WINDOW)
+                           timeout=10, creationflags=CREATE_NO_WINDOW)
         else:
             os.killpg(process.pid, signal.SIGTERM)
         process.wait(timeout=5)
