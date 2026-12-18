@@ -1,4 +1,5 @@
 import ctypes
+import os
 import sys
 import tempfile
 import threading
@@ -146,13 +147,55 @@ class UtilityTests(unittest.TestCase):
         (source / "track.mp3").write_bytes(b"new music")
         target = self.root / "mirror"
         target.mkdir()
-        (target / "track.mp3").write_bytes(b"old music")
+        (target / "track.mp3").write_bytes(b"older music")
         self.settings.sync_enabled = True
         self.settings.sync_dir = str(target)
         self.settings.sync_match_output_folder = False
         with patch.object(app.shutil, "copy2", side_effect=OSError("NAS offline")):
             self.assertEqual(app.sync_output_dir(self.settings, lambda _: None), 1)
-        self.assertEqual((target / "track.mp3").read_bytes(), b"old music")
+        self.assertEqual((target / "track.mp3").read_bytes(), b"older music")
+
+    def _mirror_fixture(self, local: bytes, mirrored: bytes, offset: float):
+        source = Path(self.settings.output_dir)
+        source.mkdir()
+        target = self.root / "mirror"
+        target.mkdir()
+        (source / "track.mp3").write_bytes(local)
+        (target / "track.mp3").write_bytes(mirrored)
+        mtime = (source / "track.mp3").stat().st_mtime
+        os.utime(target / "track.mp3", (mtime + offset, mtime + offset))
+        self.settings.sync_enabled = True
+        self.settings.sync_dir = str(target)
+        self.settings.sync_match_output_folder = False
+        return source / "track.mp3", target / "track.mp3"
+
+    def test_sync_skips_current_mirror_copy_without_reading_it(self):
+        _, mirrored = self._mirror_fixture(b"music", b"music", 1.0)
+        output = []
+        with patch.object(app.filecmp, "cmp", side_effect=AssertionError("read whole file")):
+            self.assertEqual(app.sync_output_dir(self.settings, output.append), 0)
+        self.assertIn("0 copied, 1 already current", "".join(output))
+        self.assertEqual(mirrored.read_bytes(), b"music")
+
+    def test_sync_replaces_mirror_copy_of_other_size(self):
+        local, mirrored = self._mirror_fixture(b"new recording", b"old", 0.0)
+        self.assertEqual(app.sync_output_dir(self.settings, lambda _: None), 0)
+        self.assertEqual(mirrored.read_bytes(), b"new recording")
+        self.assertAlmostEqual(mirrored.stat().st_mtime, local.stat().st_mtime, delta=app.MIRROR_MTIME_TOLERANCE)
+
+    def test_sync_compares_equal_size_once_and_corrects_time(self):
+        local, mirrored = self._mirror_fixture(b"music", b"music", -3600.0)
+        output = []
+        self.assertEqual(app.sync_output_dir(self.settings, output.append), 0)
+        self.assertIn("0 copied, 1 already current", "".join(output))
+        self.assertAlmostEqual(mirrored.stat().st_mtime, local.stat().st_mtime, delta=app.MIRROR_MTIME_TOLERANCE)
+        with patch.object(app.filecmp, "cmp", side_effect=AssertionError("read whole file")):
+            self.assertEqual(app.sync_output_dir(self.settings, lambda _: None), 0)
+
+    def test_sync_replaces_changed_copy_of_equal_size(self):
+        _, mirrored = self._mirror_fixture(b"music", b"MUSIC", -3600.0)
+        self.assertEqual(app.sync_output_dir(self.settings, lambda _: None), 0)
+        self.assertEqual(mirrored.read_bytes(), b"music")
 
     def test_explicit_sync_files_resolve_aliases_and_preserve_names(self):
         source = Path(self.settings.output_dir)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import filecmp
 import hashlib
 import importlib.util
@@ -1155,6 +1156,33 @@ def resolve_sync_target(settings: Settings) -> Path:
     return infer_sync_library_root(settings) / source.name
 
 
+# NAS and FAT file systems store modification times with up to two seconds of rounding.
+MIRROR_MTIME_TOLERANCE = 2.0
+
+
+def mirror_copy_is_current(source_file: Path, target_file: Path) -> bool:
+    """Tell whether the mirror copy matches without reading whole files over the network.
+
+    Copies keep their modification time, so equal size and time mean the copy is current. Only a
+    copy of equal size with another time is compared byte for byte; when it matches, its time is
+    corrected so the next sync skips it by size and time alone.
+    """
+    try:
+        target_stat = target_file.stat()
+    except FileNotFoundError:
+        return False
+    source_stat = source_file.stat()
+    if source_stat.st_size != target_stat.st_size:
+        return False
+    if abs(source_stat.st_mtime - target_stat.st_mtime) <= MIRROR_MTIME_TOLERANCE:
+        return True
+    if not filecmp.cmp(source_file, target_file, shallow=False):
+        return False
+    with contextlib.suppress(OSError):
+        os.utime(target_file, ns=(target_stat.st_atime_ns, source_stat.st_mtime_ns))
+    return True
+
+
 def sync_output_dir(settings: Settings, output: Callable[[str], None], files=None, cancel=None) -> int:
     if not settings.sync_enabled or not settings.sync_dir.strip():
         return 0
@@ -1199,7 +1227,7 @@ def sync_output_dir(settings: Settings, output: Callable[[str], None], files=Non
         target_file = target / relative
         try:
             target_file.parent.mkdir(parents=True, exist_ok=True)
-            if target_file.exists() and filecmp.cmp(source_file, target_file, shallow=False):
+            if mirror_copy_is_current(source_file, target_file):
                 skipped += 1
                 continue
             temporary = target_file.with_name(f"{target_file.name}.{uuid.uuid4().hex}.sync-temp")
