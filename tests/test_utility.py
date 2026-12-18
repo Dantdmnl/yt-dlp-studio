@@ -295,6 +295,37 @@ class UtilityTests(unittest.TestCase):
         self.assertEqual(len(plan.groups), 1)
         self.assertEqual(len(plan.groups[0][1]), 1)
 
+    def test_exact_review_hashes_only_files_that_share_a_size(self):
+        source = Path(self.settings.output_dir)
+        source.mkdir()
+        (source / "a.mp3").write_bytes(b"same")
+        (source / "b.mp3").write_bytes(b"same")
+        (source / "unique.mp3").write_bytes(b"one of a kind")
+        hashed = []
+        real_hash = app.file_hash
+        with patch.object(app, "file_hash", side_effect=lambda path: hashed.append(path.name) or real_hash(path)):
+            plan = app.build_duplicate_plan(str(source), exact_only=True)
+        self.assertEqual(sorted(hashed), ["a.mp3", "b.mp3"])
+        self.assertEqual(len(plan.groups), 1)
+
+    def test_dedupe_continues_when_a_duplicate_cannot_move(self):
+        source = Path(self.settings.output_dir)
+        source.mkdir()
+        for name in ("a.mp3", "b.mp3", "c.mp3"):
+            (source / name).write_bytes(b"same")
+        real_move = app.shutil.move
+        def move(src, dst):
+            if Path(src).name == "b.mp3":
+                raise PermissionError("in use by a player")
+            return real_move(src, dst)
+        output = []
+        with patch.object(app.shutil, "move", side_effect=move):
+            self.assertEqual(app.run_deduplicator(str(source), output.append, apply=True, exact_only=True), 2)
+        moved = {path.name for path in (source / app.DUPLICATE_REVIEW_DIR).iterdir()}
+        self.assertTrue((source / "b.mp3").exists())
+        self.assertEqual(len(moved), 1)
+        self.assertIn("left in place: in use by a player", "".join(output))
+
     def test_different_nas_recording_is_not_moved_by_name(self):
         source = self.root / "local"
         source.mkdir()

@@ -1269,6 +1269,7 @@ class StudioApp(tk.Tk):
                     elif code:
                         core.cleanup_orphan_thumbnails(job.settings, before, self.log_queue.put)
                         if job.completed_files:
+                            self.set_job_status(job, "Syncing")
                             sync_code = core.finish_download_job(job, self.log_queue.put, self.stop_event)
                             if sync_code == 130:
                                 self.set_job_status(job, "Cancelled")

@@ -64,6 +64,8 @@ whichever downloader made it.
 
 1. Click **Scan Only** first and look at the candidates in the log.
 2. **Move to Review Folder** moves the candidates to a `_duplicates_review` folder. Nothing is deleted.
+   A file that cannot be moved, for example because a player has it open, stays where it is and
+   the log says so; the other candidates are still moved.
 3. Check the review folder and delete what you do not want yourself.
 
 Keep a backup before library maintenance.

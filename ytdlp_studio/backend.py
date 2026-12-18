@@ -903,12 +903,22 @@ def build_duplicate_plan(output_dir: str, exact_only: bool = False) -> Duplicate
     groups: list[tuple[Path, list[Path]]] = []
 
     if exact_only:
-        buckets: dict[tuple[int, str], list[Path]] = {}
+        # Only files that share a size can be identical, so a library is not read in full.
+        sizes: dict[int, list[Path]] = {}
         for path in candidates:
             try:
-                buckets.setdefault((path.stat().st_size, file_hash(path)), []).append(path)
+                sizes.setdefault(path.stat().st_size, []).append(path)
             except OSError:
                 continue
+        buckets: dict[tuple[int, str], list[Path]] = {}
+        for size, same_size in sizes.items():
+            if len(same_size) < 2:
+                continue
+            for path in same_size:
+                try:
+                    buckets.setdefault((size, file_hash(path)), []).append(path)
+                except OSError:
+                    continue
         for bucket in buckets.values():
             if len(bucket) < 2:
                 continue
@@ -971,8 +981,8 @@ def move_matching_sync_duplicate(root: Path, duplicate: Path, sync_root: Path, o
             output(f"  Could not verify sync copy {relative}: {exc}\n")
             return
     review_root = sync_root / DUPLICATE_REVIEW_DIR
-    destination = unique_review_path(review_root, relative)
     try:
+        destination = unique_review_path(review_root, relative)
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(sync_duplicate), str(destination))
         output(f"  Sync duplicate moved to: {destination.relative_to(sync_root)}\n")
@@ -1007,10 +1017,15 @@ def run_deduplicator(
             if apply:
                 if not duplicate.exists():
                     continue
-                expected_hash = file_hash(duplicate) if sync_dir else None
-                destination = unique_review_path(review_root, duplicate.relative_to(root))
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(duplicate), str(destination))
+                # A file that is open elsewhere stays in place; the rest of the plan still runs.
+                try:
+                    expected_hash = file_hash(duplicate) if sync_dir else None
+                    destination = unique_review_path(review_root, duplicate.relative_to(root))
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(duplicate), str(destination))
+                except OSError as exc:
+                    output(f"  Could not move {duplicate.relative_to(root)}; left in place: {exc}\n")
+                    continue
                 output(f"  Moved to: {destination.relative_to(root)}\n")
                 if sync_dir:
                     move_matching_sync_duplicate(root, duplicate, Path(sync_dir).expanduser(), output, expected_hash)
