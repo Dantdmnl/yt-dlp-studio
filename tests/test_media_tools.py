@@ -22,6 +22,31 @@ class MediaToolsTests(unittest.TestCase):
                 (local / f"ffprobe{suffix}").write_bytes(b"fixture")
                 self.assertEqual(media_tools.find_installed_tools(), (local / f"ffmpeg{suffix}", local / f"ffprobe{suffix}"))
 
+    def test_server_errors_are_retried_and_client_errors_are_not(self):
+        unavailable = media_tools.urllib.error.HTTPError("https://example.com", 503, "Unavailable", {}, None)
+        missing = media_tools.urllib.error.HTTPError("https://example.com", 404, "Not Found", {}, None)
+        response = object()
+        with patch.object(media_tools.time, "sleep") as sleep, \
+             patch.object(media_tools.urllib.request, "urlopen", side_effect=[unavailable, unavailable, response]) as download, \
+             patch("sys.stdout", new_callable=io.StringIO):
+            self.assertIs(media_tools.open_url("https://example.com/file"), response)
+        self.assertEqual(download.call_count, 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [5.0, 10.0])
+        with patch.object(media_tools.time, "sleep") as sleep, \
+             patch.object(media_tools.urllib.request, "urlopen", side_effect=missing):
+            with self.assertRaises(media_tools.urllib.error.HTTPError):
+                media_tools.open_url("https://example.com/file")
+        sleep.assert_not_called()
+
+    def test_retries_are_bounded(self):
+        unavailable = media_tools.urllib.error.HTTPError("https://example.com", 503, "Unavailable", {}, None)
+        with patch.object(media_tools.time, "sleep"), \
+             patch.object(media_tools.urllib.request, "urlopen", side_effect=unavailable) as download, \
+             patch("sys.stdout", new_callable=io.StringIO):
+            with self.assertRaises(media_tools.urllib.error.HTTPError):
+                media_tools.open_url("https://example.com/file", attempts=3)
+        self.assertEqual(download.call_count, 3)
+
     def test_working_pair_does_not_trigger_network_installation(self):
         tools = (Path("ffmpeg"), Path("ffprobe"))
         with patch.object(media_tools, "find_installed_tools", return_value=tools), patch.object(media_tools, "verify_tools"), patch.object(media_tools.urllib.request, "urlopen") as download:
