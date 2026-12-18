@@ -25,6 +25,9 @@ How mirroring behaves:
   Linux, mount the share first (for example under `/mnt/nas`) and choose that folder.
 - Each file is copied to a temporary name and then renamed, so the NAS never holds a half-copied
   file.
+- A file whose copy on the NAS has the same size and modification time is skipped without being
+  read, so a mirror of a large library stays fast. A copy with the same size but another time is
+  compared once by content; if it matches, its time is corrected and it is skipped from then on.
 - Partial downloads, download archives and the `_duplicates_review` folder are not copied.
 - If the NAS is offline, the local download stays. Retry the job or click **Sync Now** later.
 - Mirroring only copies. It never deletes files on the NAS that are not in your local library.

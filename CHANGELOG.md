@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Write the release checksum file with Unix line endings, so `sha256sum -c` accepts it on Linux.
+- Fix a download staying on **Syncing** for minutes with a large library: mirroring read every file that was already on the NAS in full to compare it. It now skips a copy with the same size and modification time without reading it, and compares by content only when the size matches but the time does not.
 
 ## 0.3.0 - 2026-12-18
 
