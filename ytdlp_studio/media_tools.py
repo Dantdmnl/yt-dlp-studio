@@ -10,6 +10,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -17,6 +19,26 @@ from pathlib import Path, PurePosixPath
 from .system import ffmpeg_hint
 
 BUILD_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+
+
+def open_url(url: str, attempts: int = 4, delay: float = 5.0):
+    """Open a download, retrying server errors and network failures with a growing delay."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return urllib.request.urlopen(url, timeout=60)
+        except urllib.error.HTTPError as exc:
+            retryable = exc.code >= 500 or exc.code == 429
+            if not retryable or attempt == attempts:
+                raise
+            reason = f"HTTP {exc.code}"
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if attempt == attempts:
+                raise
+            reason = str(getattr(exc, "reason", exc))
+        wait = delay * attempt
+        print(f"  Download failed ({reason}); retrying in {wait:.0f} s ({attempt}/{attempts - 1})...", flush=True)
+        time.sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def find_installed_tools() -> tuple[Path, Path] | None:
@@ -60,14 +82,14 @@ def install_tools() -> tuple[Path, Path]:
         staging = Path(temporary)
         archive = staging / "ffmpeg.zip"
         print("Downloading FFmpeg + ffprobe from gyan.dev (about 110 MB)...", flush=True)
-        with urllib.request.urlopen(BUILD_URL + ".sha256", timeout=60) as response:
+        with open_url(BUILD_URL + ".sha256") as response:
             checksum = response.read(4096).decode("ascii").split()[0]
         if not re.fullmatch(r"[a-fA-F0-9]{64}", checksum):
             raise RuntimeError("The download server returned an invalid checksum.")
         digest = hashlib.sha256()
         downloaded = 0
         reported = 0
-        with urllib.request.urlopen(BUILD_URL, timeout=60) as response, archive.open("wb") as stream:
+        with open_url(BUILD_URL) as response, archive.open("wb") as stream:
             while chunk := response.read(1024 * 1024):
                 stream.write(chunk)
                 digest.update(chunk)

@@ -6,6 +6,7 @@
 - Running setup again now updates yt-dlp, and Spotify support if installed, within the supported version ranges, so a site change can be fixed without a new release. Setup keeps existing Spotify support without asking again.
 - Show a dialog when the app cannot start on Linux, and use native fonts outside Windows.
 - `install.ps1` accepts `-Python` to choose the interpreter.
+- Retry the FFmpeg download on Windows up to three times when the server is busy or the network drops, instead of failing setup at the first error.
 - Ship `setup.sh` and `run-gui.sh` in the release zip with Unix line endings and execute permissions.
 - Test both setup scripts in CI on Windows (Python 3.10 and 3.14) and Linux (Python 3.12, GUI under Xvfb), with and without Spotify support; lint with stricter Ruff rules and ShellCheck; pin all workflow actions to commit hashes and add Dependabot.
 - Add a documentation website, built with Zensical and published to GitHub Pages, with task-based pages for downloading, artist releases, the library, advanced settings, updating and a glossary.
