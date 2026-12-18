@@ -1,0 +1,72 @@
+[project]
+site_name = "yt-dlp Studio"
+site_description = "A Windows app for downloading music and video, reviewing artist releases and mirroring your library to a NAS."
+site_url = "https://dantdmnl.github.io/yt-dlp-studio/"
+repo_url = "https://github.com/Dantdmnl/yt-dlp-studio"
+repo_name = "Dantdmnl/yt-dlp-studio"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+site_dir = "build/site"
+copyright = "MIT License - Dantdmnl. Not affiliated with yt-dlp, YouTube, Spotify or spotDL."
+extra_css = ["stylesheets/docs.css"]
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = [
+    { "Install and first download" = "getting-started.md" },
+    { "Requirements" = "requirements.md" },
+    { "Updating and moving" = "updating.md" },
+  ] },
+  { "Use yt-dlp Studio" = [
+    { "Downloading" = "user-guide.md" },
+    { "Search and artist releases" = "artists.md" },
+    { "Library, NAS and duplicates" = "library.md" },
+    { "SponsorBlock and advanced settings" = "advanced.md" },
+    { "Command line" = "cli.md" },
+    { "Terms explained" = "glossary.md" },
+  ] },
+  { "Help" = [
+    { "Troubleshooting" = "troubleshooting.md" },
+    { "Privacy and data" = "privacy.md" },
+    { "Disclaimer and legal notice" = "disclaimer.md" },
+  ] },
+  { "Contribute" = [
+    { "Development" = "development.md" },
+    { "Discovery design notes" = "music-discovery.md" },
+    { "Release checklist" = "release.md" },
+    { "Documentation website" = "documentation.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+font = false
+features = ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.footer", "content.code.copy", "content.tabs.link", "search.highlight"]
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "blue grey"
+accent = "teal"
+toggle.icon = "lucide/moon"
+toggle.name = "Dark mode"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "blue grey"
+accent = "teal"
+toggle.icon = "lucide/sun"
+toggle.name = "Light mode"
+
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.attr_list]
+[project.markdown_extensions.def_list]
+[project.markdown_extensions.tables]
+[project.markdown_extensions.toc]
+permalink = true
+[project.markdown_extensions.pymdownx.highlight]
+[project.markdown_extensions.pymdownx.superfences]
+[project.markdown_extensions.pymdownx.tabbed]
+alternate_style = true
+
+[project.validation]
+invalid_links = true
+invalid_link_anchors = true

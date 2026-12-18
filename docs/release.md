@@ -4,7 +4,7 @@ The prepared version is `0.2.3`. No commit, tag or public release is created by 
 
 **Current hold:** 0.2.3 is a public prerelease containing legal-use documentation updates. The workflow publishes prereleases; do not remove that flag or publish a stable build until fresh artist runs, stopping/retrying, both layouts and optional NAS mirroring have passed user acceptance. Automated catalogue/matching checks are not proof that every recording can be downloaded.
 
-1. Set `APP_VERSION` in `ytdlp_studio/version.py`; keep README and changelog aligned.
+1. Set `APP_VERSION` in `ytdlp_studio/version.py`; keep README and changelog aligned. Rename the `## Unreleased` changelog section to the version and date.
 2. Run the lint, unit/GUI, coverage, and generated-audio checks in [development.md](development.md).
 3. Run `.\.venv\Scripts\python.exe -B -m ytdlp_studio --version` and the legacy launcher with `--version`; both must agree.
 4. Open `.\run-gui.ps1 -Foreground`; check previews, format/quality choices, search, artist release review, queue recovery, and optional mirroring using temporary/sample data.

@@ -1,78 +1,110 @@
-# Troubleshooting And Updates
+# Troubleshooting
 
-## Setup Or Launch Fails
+Find your problem below. If it is not here, see [Report a bug](#report-a-bug).
 
-Extract the whole zip, including `ytdlp_studio`, into a writable, permanent folder. Double-click `Setup.cmd` and read the visible setup result. You need Windows 10+ (64-bit), Python 3.10+, internet access and access to package/media-tool download hosts. Setup uses a local `.venv`, not your global Python packages.
+## Setup fails
 
-The application is a general-purpose client and does not grant rights to
-downloaded media. Use it only for material you are authorized to download,
-convert or mirror. You are responsible for following local law, source
-licenses and platform terms, including the terms of YouTube and Spotify.
+**Check the basics first.** Extract the whole zip, including the `ytdlp_studio` folder, into a
+folder you can write to, then double-click `Setup.cmd` and read the result it shows. You need
+Windows 10 or 11 (64-bit), Python 3.10+ and internet access; see [Requirements](requirements.md).
 
-If Windows blocks downloaded scripts, inspect the files and allow them only if you trust their source. On managed computers, follow your administrator's policy rather than bypassing organizational controls. `Setup.cmd` supplies an execution policy for its own PowerShell process; it does not change the machine's policy.
+**Windows blocks the scripts.** Check where the files came from and allow them only if you trust
+them. On a work computer, follow your administrator's policy instead of working around it.
+`Setup.cmd` sets an execution policy for its own PowerShell process only; it does not change the
+policy of the computer.
 
-Setup installs yt-dlp without its optional Brotli package. Some new Python versions
-do not yet have a Windows Brotli wheel, which would make pip require Microsoft C++
-Build Tools on an otherwise clean system. yt-dlp continues to work without Brotli;
-the package is only an optional response-compression helper.
+**Setup says a certificate is not valid yet, or no longer valid.** Setup checks that PyPI can be
+reached over verified HTTPS before it installs anything. This error almost always means the
+clock of your PC is wrong:
 
-Before installing packages, setup checks that PyPI can be reached over verified
-HTTPS. The check uses a Windows-compatible single-line Python probe. If setup
-reports that a certificate is not valid yet or is no longer valid,
-check Windows **Settings > Time & language > Date & time**, enable **Set time
-automatically**, confirm the time zone, and run `w32tm /resync` from an elevated
-Command Prompt. Do not work around this by disabling certificate verification.
+1. Open **Settings > Time & language > Date & time**.
+2. Turn on **Set time automatically** and check the time zone.
+3. Run `w32tm /resync` in a Command Prompt opened as administrator.
+4. Run `Setup.cmd` again.
 
-If script association prevents the silent VBS launcher opening, launch from PowerShell in the app folder:
+Do not work around this by turning off certificate checks.
+
+**Setup asks for Microsoft C++ Build Tools.** It should not: setup installs yt-dlp without its
+optional Brotli package, which has no ready-made Windows package for some new Python versions.
+If you still see this, report it as a bug.
+
+## The app does not start
+
+If double-clicking `yt-dlp-studio.vbs` does nothing, start the app from PowerShell in the app
+folder:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\run-gui.ps1
 ```
 
-For a visible diagnostic launch:
+To see error messages while it starts:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\run-gui.ps1 -Foreground
 ```
 
-Startup error details are saved to `%APPDATA%\ytdlp-studio\startup-error.log`. Review logs for private paths, links and tokens before sharing them.
+The details of a failed start are saved in `%APPDATA%\ytdlp-studio\startup-error.log`. Running
+`Setup.cmd` again repairs missing packages.
 
-## YouTube Or Conversion Fails
+## A YouTube download or conversion fails
 
-Setup installs a complete FFmpeg/ffprobe pair, downloading and verifying the Windows build when needed. Tools live under `.venv\tools\ffmpeg`; a complete pair from PATH is also supported. An FFmpeg-only fallback may convert audio but cannot perform SponsorBlock cutting.
+- **No JavaScript runtime.** yt-dlp needs Deno or Node.js 22+ for YouTube. See
+  [Requirements](requirements.md#javascript-runtime-for-youtube). Restart the app after installing.
+- **FFmpeg or ffprobe missing.** Run `Setup.cmd` again. Setup keeps a checked copy in
+  `.venv\tools\ffmpeg`; a complete pair on `PATH` also works. With FFmpeg alone, conversion may
+  work but SponsorBlock cutting does not.
+- **The site changed.** Update yt-dlp; see [Update yt-dlp only](updating.md#update-yt-dlp-only).
+- **The video is gone or restricted.** Removed, private, age-restricted or region-locked media
+  fail, whatever the app does.
 
-Run Setup.cmd again to repair dependencies or tools. At the end of an interactive setup, you can now choose to install Deno through WinGet (`DenoLand.Deno`). This is an explicit opt-in and may require a new terminal or app restart before the updated PATH is visible. The app also checks Deno's standard per-user installation path (`%USERPROFILE%\.deno\bin\deno.exe`). If WinGet is unavailable, install [Deno](https://docs.deno.com/runtime/getting_started/installation/) or [Node.js](https://nodejs.org/en/download) 22+, make it available on PATH and restart the app. The utility detects supported runtimes; it does not silently install system software.
+Tick **Details** to see the real error from yt-dlp. A preview and a download are separate
+requests, so a working preview does not guarantee a working download.
 
-Use Details to inspect failed jobs. Service availability, removed media, access restrictions and backend changes can all cause errors. Previews and downloads are separate requests; a successful preview does not guarantee a successful download.
+## Spotify search or artist downloads fail
 
-## Spotify Search Or Artist Downloads Fail
+- **Spotify support is not installed.** Run `Setup.cmd` again and answer **Yes**, or click
+  **Install Spotify Support** in the app.
+- **A short link does not preview.** Use the full `https://open.spotify.com/artist/...` link.
+- **Discovery failed or stopped.** Retry it. Never treat an incomplete list as the full
+  discography.
+- **Search stopped working.** Search and artist releases use an unofficial Spotify client that
+  can break when Spotify changes; see [Spotify and SpotAPI](disclaimer.md#spotify-and-spotapi).
+  Do not share your Spotify sign-in or cookies to work around it.
 
-Run Setup.cmd again and answer Yes to Spotify support, or enable installation from Advanced settings. Core yt-dlp downloads work without this optional component.
+The generic spotDL message hides the cause: open **Details** for the underlying yt-dlp error.
+Failed tracks are saved in a report in `%APPDATA%\ytdlp-studio\reports`, and **Retry Selected**
+retries just those tracks.
 
-Use a full `https://open.spotify.com/artist/...` link for artist preview/review. Shortened links can be submitted to the backend but are not supported by every preview feature. Failed/incomplete catalogue discovery should be retried, not treated as a complete discography. Upstream interfaces can change; do not share login cookies or credentials to work around them.
+The Spotify downloader searches YouTube Music in English, to work around empty results with
+spotDL's default client (see this
+[upstream report](https://github.com/spotDL/spotify-downloader/issues/2779)). A match still does
+not guarantee that the audio can be downloaded.
 
-The isolated Spotify downloader uses English YouTube Music searches to work around empty filtered results seen with spotDL's default German client. It retains native spotDL recording selection rather than accepting arbitrary first search results. See the related [upstream failure report](https://github.com/spotDL/spotify-downloader/issues/2779). A successful match still does not guarantee audio extraction or availability.
+An artist link should show a **Discovering** row, followed by one row per release. If you see
+one long-running artist row instead, close and reopen the app after an update.
 
-Open Details for the underlying yt-dlp warning/error, not just the generic spotDL message. Failure reports persist under `%APPDATA%\ytdlp-studio\reports`; Retry Selected uses known failed track links. Completed, valid audio from partial albums is mirrored without falsely marking the album successful. Reports contain private paths and links; redact them before sharing. Stop Downloads cancels the current process tree and queued jobs; Cancel Queued only clears pending jobs.
+## Mirroring to the NAS fails
 
-Launchers, nested FFmpeg/runtime children and Spotify discovery's dependency shell calls are hidden during normal use. Close and reopen an already running app after updating source files so it uses the new helper policy. Foreground launching remains available for diagnostics. Direct artist downloads should show a Discovering row followed by individual release rows, with separate pending and active counts, not one long-running artist row with zero queued jobs.
+1. Open the mirror folder in File Explorer and check that your Windows account can create files
+   there.
+2. Check the mirror root and the **Follow the local artist/project folder** option.
+3. Retry the job, or click **Sync Now**, once the share is reachable.
 
-## Mirror Is Unavailable
+Your local downloads stay available while the NAS is offline.
 
-Open the destination in File Explorer and verify your Windows account can create files there. Check the selected root and folder-matching option. Completed local downloads remain available if the NAS is offline. Retry mirroring once the share is reachable.
+## Report a bug
 
-## Update Or Move The App
+Open an [issue](https://github.com/Dantdmnl/yt-dlp-studio/issues) with:
 
-Close the app, back up anything important, extract the new release over the existing app folder and run Setup.cmd again. Select Spotify again if you use it. Personal settings stay in `%APPDATA%\ytdlp-studio`; setup does not remove your music or NAS files.
+- the app version, and your Windows and Python versions;
+- whether you used yt-dlp or spotDL;
+- the steps that cause the problem;
+- whether mirroring, archives and SponsorBlock were on;
+- the relevant part of **Details** or `startup-error.log`.
 
-Virtual environments are not portable. After relocating the app, recreate only its environment:
+Remove your user name, folder names and private links first; see
+[Before you share a log or report](privacy.md#before-you-share-a-log-or-report). Never attach a
+cookies file, `settings.json`, download archives or music.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Recreate -Spotify -Shortcuts
-```
-
-Omit `-Spotify` if you do not need it. `-Recreate` removes the app's `.venv` and rebuilds dependencies; do not use it as a routine update step. If Python was removed or moved, install a supported Python first. Existing shortcuts must point at the new folder.
-
-## Report A Bug
-
-Include the app version, Windows/Python versions, which provider was used, steps to reproduce and the relevant redacted Details/startup error. State whether mirroring, archives and SponsorBlock were enabled. Never attach cookie exports, credentials, personal settings or your music library.
+Report security problems privately; see the
+[security policy](https://github.com/Dantdmnl/yt-dlp-studio/blob/main/SECURITY.md).
