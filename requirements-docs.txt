@@ -1,2 +1,2 @@
 # Documentation website tooling only; the app itself does not need it.
-zensical==0.1.5
+zensical==0.1.6
