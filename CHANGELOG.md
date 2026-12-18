@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 - 2026-12-18
 
 - Write the release checksum file with Unix line endings, so `sha256sum -c` accepts it on Linux.
 - Fix a download staying on **Syncing** for minutes with a large library: mirroring read every file that was already on the NAS in full to compare it. It now skips a copy with the same size and modification time without reading it, and compares by content only when the size matches but the time does not.
+- Make duplicate review after a download fast: with **Exact files only**, only files that share a size are hashed, instead of every file in the library.
+- Keep going when a duplicate cannot be moved, for example because a player has it open: the file stays in place with a message, the other duplicates are still moved and the download no longer ends as **Failed** without mirroring.
+- Show **Syncing** while a partly successful download is reviewed and mirrored, not only after a complete one.
 
 ## 0.3.0 - 2026-12-18
 
