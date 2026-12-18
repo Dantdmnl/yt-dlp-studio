@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .processes import hide_child_windows, own_process_tree, terminate_tree, window_kwargs
+from .system import setup_hint
 
 
 def spotify_id(value: str, kind: str) -> str:
@@ -53,8 +54,8 @@ def inspect_spotify(url: str, client=None) -> dict:
         raise ValueError("Enter a full Spotify track, album, playlist, or artist link.")
     if client is None:
         from spotapi import Artist, PublicAlbum, PublicPlaylist, Song
-        client = {"track": lambda: Song(), "album": lambda: PublicAlbum(identity),
-                  "playlist": lambda: PublicPlaylist(identity), "artist": lambda: Artist()}[kind]()
+        client = {"track": Song, "album": lambda: PublicAlbum(identity),
+                  "playlist": lambda: PublicPlaylist(identity), "artist": Artist}[kind]()
     if kind == "track":
         data = client.get_track_info(identity).get("data", {}).get("trackUnion", {})
     elif kind == "artist":
@@ -239,7 +240,7 @@ def main() -> int:
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except ImportError:
-        print("Spotify discovery is not installed. Run .\\install.ps1 -Spotify.", file=sys.stderr)
+        print(f"Spotify discovery is not installed. To add it, {setup_hint(spotify=True)}.", file=sys.stderr)
         return 2
     except Exception as exc:
         print(f"Spotify discovery failed: {exc}", file=sys.stderr)

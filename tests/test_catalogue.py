@@ -6,12 +6,9 @@ import wave
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from ytdlp_studio import catalogue
-from ytdlp_studio import backend as app
-from ytdlp_studio import cli
-
-
 from tests.fixtures import ARTIST, client_for, edition, group, page
+from ytdlp_studio import backend as app
+from ytdlp_studio import catalogue, cli
 
 
 class CatalogueTests(unittest.TestCase):

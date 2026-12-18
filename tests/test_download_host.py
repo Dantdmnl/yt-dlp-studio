@@ -14,9 +14,9 @@ from ytdlp_studio import download_host
 @unittest.skipUnless(importlib.util.find_spec("spotdl"), "Optional Spotify dependency")
 class DownloadHostTests(unittest.TestCase):
     def setUp(self):
-        from spotdl.providers.audio.ytmusic import YouTubeMusic
-        from spotdl.providers.audio.base import YTDLLogger
         from spotdl.download.downloader import Downloader
+        from spotdl.providers.audio.base import YTDLLogger
+        from spotdl.providers.audio.ytmusic import YouTubeMusic
         self.provider, self.logger, self.downloader = YouTubeMusic, YTDLLogger, Downloader
         for target, name in ((YouTubeMusic, "_create_client"), (YTDLLogger, "error"),
                              (YTDLLogger, "warning"), (Downloader, "async_search_and_download")):

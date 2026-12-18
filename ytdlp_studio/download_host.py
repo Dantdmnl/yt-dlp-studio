@@ -14,9 +14,9 @@ from ytdlp_studio.processes import hide_child_windows
 
 
 def configure_spotdl(report: Path | None = None) -> None:
-    from ytmusicapi import YTMusic
-    from spotdl.providers.audio.ytmusic import YouTubeMusic
     from spotdl.providers.audio.base import YTDLLogger
+    from spotdl.providers.audio.ytmusic import YouTubeMusic
+    from ytmusicapi import YTMusic
 
     # Filtered German searches currently return no songs; keep native matching in English.
     YouTubeMusic._create_client = staticmethod(lambda: YTMusic(language="en"))
@@ -35,8 +35,8 @@ def configure_spotdl(report: Path | None = None) -> None:
     YTDLLogger.warning = warning
     if report is None:
         return
-    from spotdl.download.downloader import Downloader
     from mutagen import File, MutagenError
+    from spotdl.download.downloader import Downloader
     original_download = Downloader.async_search_and_download
 
     async def download(self, song):

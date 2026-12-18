@@ -5,8 +5,8 @@ from __future__ import annotations
 import queue
 import threading
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 import webbrowser
+from tkinter import filedialog, messagebox, ttk
 
 from .catalogue import request_catalogue, run_json_command, spotify_id
 

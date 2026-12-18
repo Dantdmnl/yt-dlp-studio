@@ -3,7 +3,8 @@ param(
     [switch]$Shortcuts,
     [switch]$Spotify,
     [switch]$Interactive,
-    [switch]$NoPause
+    [switch]$NoPause,
+    [string]$Python
 )
 
 $ErrorActionPreference = "Stop"
@@ -102,6 +103,13 @@ function Test-PackageIndex {
 }
 
 function Find-BasePython {
+    if ($Python) {
+        if (Test-Python $Python) {
+            return $Python
+        }
+        Stop-WithHelp "The Python given with -Python is not a working Python 3.10 or newer: $Python"
+    }
+
     $candidates = New-Object System.Collections.Generic.List[string]
 
     $ytdlpCommand = Get-Command yt-dlp -ErrorAction SilentlyContinue
@@ -213,6 +221,10 @@ try {
         $answer = Read-Host "Include Spotify support? [y/N]"
         $Spotify = $answer.Trim() -match "^(y|yes)$"
     }
+    if (-not $Spotify -and (Test-Path (Join-Path $venv "Scripts\spotdl.exe"))) {
+        Write-Detail "Spotify support is already installed; it will be updated too."
+        $Spotify = $true
+    }
 
     Write-Step "Checking virtual environment"
     $venvHealthy = Test-Venv
@@ -266,12 +278,13 @@ try {
         Stop-WithHelp "pip upgrade failed."
     }
 
-    Write-Detail "Installing requirements from $requirements"
-    & $venvPython -m pip install -r $requirements
+    Write-Detail "Installing or updating requirements from $requirements"
+    # --upgrade keeps yt-dlp current within the version ranges in requirements.txt.
+    & $venvPython -m pip install --upgrade -r $requirements
     if ($LASTEXITCODE -ne 0) {
         Stop-WithHelp "Dependency installation failed."
     }
-    Write-Done "Dependencies installed"
+    Write-Done "Dependencies installed and up to date"
 
     Write-Step "Checking FFmpeg and ffprobe for SponsorBlock cutting"
     & $venvPython (Join-Path $PSScriptRoot "media_tools.py") --install
@@ -283,7 +296,7 @@ try {
     if ($Spotify) {
         Write-Step "Installing optional Spotify support"
         $spotifyRequirements = Join-Path $PSScriptRoot "requirements-spotify.txt"
-        & $venvPython -m pip install -r $spotifyRequirements
+        & $venvPython -m pip install --upgrade -r $spotifyRequirements
         if ($LASTEXITCODE -ne 0) {
             Stop-WithHelp "Spotify support installation failed. Core downloads remain available."
         }

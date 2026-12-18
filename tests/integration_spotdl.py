@@ -3,24 +3,24 @@
 import asyncio
 import importlib.util
 import os
-from pathlib import Path
 import sys
 import tempfile
 import wave
+from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from ytdlp_studio.media_tools import find_installed_tools  # noqa: E402
-from ytdlp_studio.processes import hide_child_windows  # noqa: E402
+from ytdlp_studio.media_tools import find_installed_tools
+from ytdlp_studio.processes import hide_child_windows
 
 
 def main():
     if not importlib.util.find_spec("spotdl"):
         print("SKIP: optional spotDL is not installed")
         return
-    from spotdl.utils.ffmpeg import convert, async_convert
     from mutagen.mp3 import MP3
+    from spotdl.utils.ffmpeg import async_convert, convert
     tools = find_installed_tools()
     assert tools, "Install the complete media tools first"
     hide_child_windows()

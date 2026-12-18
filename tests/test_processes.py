@@ -1,10 +1,10 @@
-import subprocess
-import os
-import sys
 import importlib.util
-from pathlib import Path
+import os
+import subprocess
+import sys
 import types
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from ytdlp_studio import processes

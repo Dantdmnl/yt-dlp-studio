@@ -4,7 +4,13 @@ line-length = 110
 cache-dir = "build/ruff-cache"
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]
+select = ["E4", "E7", "E9", "F", "W", "B", "C4", "UP", "I", "PIE", "SIM", "RUF", "PLW"]
+# Nested `with` blocks read better here; list concatenation builds commands clearly;
+# subprocess return codes are inspected explicitly instead of with check=True.
+ignore = ["SIM117", "RUF005", "PLW1510"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ytdlp_studio", "tools", "tests"]
 
 [tool.coverage.run]
 source = ["ytdlp_studio"]
