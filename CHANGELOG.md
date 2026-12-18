@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Add a documentation website, built with Zensical and published to GitHub Pages, with task-based pages for downloading, artist releases, the library, advanced settings, updating and a glossary.
+- Add a privacy page that lists every file the app stores, every service it contacts and how to remove everything.
+- Add a disclaimer and legal notice covering warranty, affiliation, copyright in the EU and the Netherlands, platform terms, the unofficial Spotify client and the GDPR.
+- Correct the update instructions: running setup again does not update an installed yt-dlp.
+- Shorten the README and add contributing, security and agent guidelines.
+
 ## 0.2.3 - 2026-10-19
 
 - Clarify that downloads, conversion and mirroring require user authorization and remain subject to local law, source licenses and platform terms.

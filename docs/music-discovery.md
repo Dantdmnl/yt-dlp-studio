@@ -1,4 +1,7 @@
-# Music Discovery
+# Discovery design notes
+
+Background for contributors: why search and artist discovery work the way they do. For how to
+use them, see [Search and artist releases](artists.md).
 
 ## Research Findings
 

@@ -1,0 +1,77 @@
+# Library, NAS and duplicates
+
+## Mirror to a NAS
+
+Mirroring copies completed downloads to a second location, usually a NAS. Downloads always
+finish on your PC first.
+
+1. Choose a local **Save to** folder.
+2. Tick **Mirror to NAS** (Simple) or **Mirror completed downloads to a second library** on the
+   **Sync** tab (Advanced), and choose the mirror root, for example `\\NAS\Media\Music`.
+
+With **Follow the local artist/project folder** on (the default), the mirror follows the last
+folder of your local path:
+
+| Local folder | Mirror root | Files are copied to |
+| --- | --- | --- |
+| `D:\Music\ArtistName` | `\\NAS\Media\Music` | `\\NAS\Media\Music\ArtistName` |
+
+Turn that option off on the **Sync** tab to copy straight into the mirror root. The
+[artist layout](artists.md#artist-layout) applies on both sides.
+
+How mirroring behaves:
+
+- Missing folders on the NAS are created. Your Windows account must be allowed to write there.
+- Each file is copied to a temporary name and then renamed, so the NAS never holds a half-copied
+  file.
+- Partial downloads, download archives and the `_duplicates_review` folder are not copied.
+- If the NAS is offline, the local download stays. Retry the job or click **Sync Now** later.
+- Mirroring only copies. It never deletes files on the NAS that are not in your local library.
+  It is not a two-way sync.
+
+Local and mirror folders must be different folders.
+
+## Download archives
+
+With **Download archive file** on, each downloader keeps a list of what it already downloaded
+and skips those links next time:
+
+| Downloader | Archive file |
+| --- | --- |
+| yt-dlp | `download-archive.txt` |
+| spotDL | `spotdl-archive.txt` |
+
+The archives are in your library folder. Turning the option off stops using and creating them,
+but does not delete them. An archive only knows the exact links it saw; a re-upload or the same
+song from the other downloader is not recognized.
+
+spotDL also scans the tagged songs already in the folder and skips matches. With album folders,
+archives and scans are per release, so a song can appear on several albums on purpose.
+
+## Find and review duplicates
+
+**Duplicate review**, on the **Cleanup** tab, looks at all supported media in the library,
+whichever downloader made it.
+
+| Method | Finds | Certainty |
+| --- | --- | --- |
+| **Exact files only** | Files whose bytes are identical | Certain |
+| Exact files only off | Also files whose title and metadata look like the same song | A suggestion; check every match |
+
+1. Click **Scan Only** first and look at the candidates in the log.
+2. **Move to Review Folder** moves the candidates to a `_duplicates_review` folder. Nothing is deleted.
+3. Check the review folder and delete what you do not want yourself.
+
+Keep a backup before library maintenance.
+
+**Move exact duplicates after downloads** uses exact matches only. When duplicates are also
+handled on the mirror, a copy on the NAS is moved only after its bytes are checked against the local
+duplicate; a different recording on the NAS is left alone.
+
+No method can promise that a playlist contains no two recordings of the same song.
+
+## Older folder names
+
+Libraries from before version 0.2.1 can have release folders with a Spotify ID in the name.
+The app still recognizes them. To rename them to the readable layout, see
+[Legacy folder migration](development.md#legacy-folder-migration); this needs a Git checkout.

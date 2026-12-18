@@ -2,9 +2,7 @@
 
 Run commands from the app folder after setup. The CLI shares saved GUI settings; flags override them for this invocation without saving those overrides. Explicitly select output/mirroring for scripts. Quote links, paths and presets.
 
-Only use these commands for media you are authorized to download, convert or
-mirror. Platform terms and source licenses still apply; the tool does not grant
-rights to the resulting files.
+Only download what you are allowed to download; see the [disclaimer](disclaimer.md).
 
 ```powershell
 .\.venv\Scripts\python.exe -B -m ytdlp_studio --help
@@ -33,9 +31,9 @@ Folder matching is on by default: `--sync-dir "\\NAS\Media\Music"` with local `D
 
 ## Artist Releases
 
-Spotify support is required. Spotify lookup supplies catalogue metadata; it
-does not authorize downloading matching audio from an external service. Prefer
-the GUI release browser when reviewing editions before downloading:
+Spotify support is required. Prefer the GUI release browser when you want to review editions
+before downloading; see [Search and artist releases](artists.md).
+
 
 ```powershell
 .\.venv\Scripts\python.exe -m ytdlp_studio --discography "https://open.spotify.com/artist/ARTIST_ID" -o "D:\Music\ArtistName" --sync-dir "\\NAS\Media\Music"
@@ -43,7 +41,7 @@ the GUI release browser when reviewing editions before downloading:
 .\.venv\Scripts\python.exe -m ytdlp_studio --discography "https://open.spotify.com/artist/ARTIST_ID" --flat-discography --no-archive --no-sync
 ```
 
-Default output uses per-release folders; `--all-editions` includes alternate editions and `--flat-discography` selects the GUI's One folder layout. Flat artist jobs share their output directory, mirror target and optional archive, while retaining separate release status. Existing files are skipped, not overwritten; older downloads are not moved. See the [user guide](user-guide.md) for filename collisions, catalogue scope and intentionally repeated recordings.
+Default output uses per-release folders; `--all-editions` includes alternate editions and `--flat-discography` selects the GUI's One folder layout. Flat artist jobs share their output directory, mirror target and optional archive, while retaining separate release status. Existing files are skipped, not overwritten; older downloads are not moved. See [Artist layout](artists.md#artist-layout) for filename collisions, catalogue scope and intentionally repeated recordings.
 
 ## Library Maintenance
 

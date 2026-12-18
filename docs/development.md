@@ -20,7 +20,7 @@ ytdlp_studio/
   version.py       Application name/version
 tests/             Unit/GUI tests, fixtures, explicit local integrations
 tools/             Source-release builder and explicit library migration
-docs/              User guide, CLI, troubleshooting, discovery and contributor notes
+docs/              Documentation website (Zensical); see documentation.md
 ```
 
 Root `ytdlp_wrapper.py` and `media_tools.py` are compatibility launchers. CLI and backend imports do not require Tk; GUI imports are lazy. Runtime packages remain in `.venv`, and user settings remain in `%APPDATA%\ytdlp-studio`, outside the repository. Do not move or rename the package independently of its root launcher scripts.
@@ -41,7 +41,9 @@ Root `ytdlp_wrapper.py` and `media_tools.py` are compatibility launchers. CLI an
 git diff --check
 ```
 
-For window-only screenshots, run `tests/gui_smoke.py` without `--no-screenshots`. Images are written to ignored `build/ui-check`. Tests use fixtures, isolated settings, and temporary media; they never use the real music library or initiate real music downloads. Public-provider availability is deliberately not a unit-test dependency. GUI tests require Tk/display access; Windows is the supported desktop and CI platform.
+For documentation changes, also run the strict docs build; see [Documentation website](documentation.md).
+
+For window-only screenshots, run `tests/gui_smoke.py` without `--no-screenshots`. Images are written to ignored `build/ui-check`. Copy the Simple and Advanced views to `docs/assets/gui-simple.png` and `docs/assets/gui-advanced.png` after visible changes, using sample folders such as `D:\Music` rather than your own paths. Tests use fixtures, isolated settings, and temporary media; they never use the real music library or initiate real music downloads. Public-provider availability is deliberately not a unit-test dependency. GUI tests require Tk/display access; Windows is the supported desktop and CI platform.
 
 Ruff and coverage data are kept under ignored `build/ruff-cache` and `build/coverage`, not scattered in the project root. Keep runtime environments in `.venv`, generated releases in `dist`, and temporary downloads outside the repository. Source and test fixtures remain visible to Git; do not add a broad `*.json`, `*.txt` or image ignore that hides legitimate assets.
 

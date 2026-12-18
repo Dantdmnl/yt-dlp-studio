@@ -46,6 +46,19 @@ class RepositoryTests(unittest.TestCase):
                 with self.subTest(document=document.name, link=link):
                     self.assertTrue((document.parent / unquote(target.path)).is_file())
 
+    def test_every_documentation_page_is_in_the_site_navigation(self):
+        config = (ROOT / "zensical.toml").read_text(encoding="utf-8")
+        listed = set(re.findall(r'"([\w-]+\.md)"', config))
+        pages = {path.name for path in (ROOT / "docs").glob("*.md")}
+        self.assertEqual(pages - listed, set(), "Add new pages to nav in zensical.toml")
+        self.assertEqual(listed - pages, set(), "zensical.toml lists pages that do not exist")
+
+    def test_documentation_links_stay_inside_the_site(self):
+        for document in sorted((ROOT / "docs").glob("*.md")):
+            for link in re.findall(r"\]\(([^)]+)\)", document.read_text(encoding="utf-8")):
+                with self.subTest(document=document.name, link=link):
+                    self.assertFalse(link.startswith("../"), "Use a full GitHub URL for files outside docs/")
+
     def test_quick_start_is_short_and_version_aligned(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertLessEqual(len(readme.splitlines()), 80)
