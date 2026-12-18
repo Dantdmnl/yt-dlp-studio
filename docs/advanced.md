@@ -15,8 +15,8 @@ Good to know:
 - Only segments that someone has submitted for that exact video are cut. It is not automatic
   ad detection; untagged parts and other sites are left as they are.
 - Turning the option on or off does not change files you already downloaded.
-- Cutting needs both FFmpeg and ffprobe. Setup installs them; run `Setup.cmd` again if the app
-  reports that one is missing.
+- Cutting needs both FFmpeg and ffprobe. Setup installs them on Windows; on Linux, install
+  the `ffmpeg` package. The app reports when one is missing.
 
 ## Advanced settings
 

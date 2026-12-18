@@ -1,6 +1,10 @@
 # Command Line
 
-Run commands from the app folder after setup. The CLI shares saved GUI settings; flags override them for this invocation without saving those overrides. Explicitly select output/mirroring for scripts. Quote links, paths and presets.
+Run commands from the app folder after setup. The examples use Windows paths; on Linux, use
+`.venv/bin/python` instead of `.\.venv\Scripts\python.exe`, or `./run-gui.sh` with the same
+arguments, and Linux paths such as `~/Music`.
+
+ The CLI shares saved GUI settings; flags override them for this invocation without saving those overrides. Explicitly select output/mirroring for scripts. Quote links, paths and presets.
 
 Only download what you are allowed to download; see the [disclaimer](disclaimer.md).
 

@@ -1,6 +1,6 @@
 # yt-dlp Studio
 
-yt-dlp Studio is a Windows app for downloading music and video with
+yt-dlp Studio is a desktop app for Windows and Linux for downloading music and video with
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) and, optionally,
 [spotDL](https://github.com/spotDL/spotify-downloader). Paste a link, choose a format and a
 folder, and download. Advanced controls, artist release review and NAS mirroring are there when
@@ -17,7 +17,7 @@ you need them, on the same download queue.
 | Your situation | Start with |
 | --- | --- |
 | I want to install the app and download my first file | [Install and first download](getting-started.md) |
-| I want to know what my PC needs | [Requirements](requirements.md) |
+| I want to know what my computer needs | [Requirements](requirements.md) |
 | I want to know what each button in the queue does | [Downloading](user-guide.md) |
 | I want to find an artist and pick albums | [Search and artist releases](artists.md) |
 | I want a copy of my library on a NAS, or to clean up duplicates | [Library, NAS and duplicates](library.md) |
@@ -36,7 +36,7 @@ you need them, on the same download queue.
   adds batch links, templates, subtitles, cookies, library tools and a command preview.
 - **Artist releases.** Search Spotify for an artist, review albums, singles and EPs, and queue
   the releases you want, each as its own job you can retry.
-- **NAS mirroring.** Downloads finish on your PC first, then completed files are copied to the
+- **NAS mirroring.** Downloads finish on your computer first, then completed files are copied to the
   same folder on a NAS.
 - **Safe library tools.** Possible duplicates are moved to a review folder, never deleted.
 

@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-18
 
+- Add Linux support: `setup.sh` installs or updates the app, checks Python, Tk, FFmpeg and a JavaScript runtime, and can add an application menu entry; `run-gui.sh` starts it. Settings follow the XDG location (`~/.config/ytdlp-studio`), folders open in the desktop's file manager and repair messages name the right setup command for each platform.
+- Running setup again now updates yt-dlp, and Spotify support if installed, within the supported version ranges, so a site change can be fixed without a new release. Setup keeps existing Spotify support without asking again.
+- Show a dialog when the app cannot start on Linux, and use native fonts outside Windows.
+- `install.ps1` accepts `-Python` to choose the interpreter.
+- Ship `setup.sh` and `run-gui.sh` in the release zip with Unix line endings and execute permissions.
+- Test both setup scripts in CI on Windows (Python 3.10 and 3.14) and Linux (Python 3.12, GUI under Xvfb), with and without Spotify support; lint with stricter Ruff rules and ShellCheck; pin all workflow actions to commit hashes and add Dependabot.
 - Add a documentation website, built with Zensical and published to GitHub Pages, with task-based pages for downloading, artist releases, the library, advanced settings, updating and a glossary.
 - Add a privacy page that lists every file the app stores, every service it contacts and how to remove everything.
 - Add a disclaimer and legal notice covering warranty, affiliation, copyright in the EU and the Netherlands, platform terms, the unofficial Spotify client and the GDPR.
