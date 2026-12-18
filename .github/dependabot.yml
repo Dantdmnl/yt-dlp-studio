@@ -16,6 +16,14 @@ updates:
     # Only widen a range when it shuts out a new release; never raise a lower bound, which
     # breaks Python 3.10 and spotDL's own pins.
     versioning-strategy: increase-if-necessary
+    # A new major version reaches every user who runs setup again, so it needs a manual check.
+    # ttkbootstrap 2 drops the padding of the tabs and the dark style of the buttons; spotapi 2
+    # changes the unofficial client that catalogue.py calls and conflicts with spotDL.
+    ignore:
+      - dependency-name: ttkbootstrap
+        update-types: ["version-update:semver-major"]
+      - dependency-name: spotapi
+        update-types: ["version-update:semver-major"]
     groups:
       python:
         patterns: ["*"]
