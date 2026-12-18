@@ -74,8 +74,8 @@ print('Extracted source GUI initialized successfully')
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
             archive = build_release(base / "release", tag=f"v{APP_VERSION}")
-            self.assertEqual(archive.with_suffix(".zip.sha256").read_text(encoding="ascii"),
-                             f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
+            self.assertEqual(archive.with_suffix(".zip.sha256").read_bytes(),
+                             f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n".encode("ascii"))
             with zipfile.ZipFile(archive) as package:
                 names = package.namelist()
                 self.assertIn("ytdlp_studio/gui.py", names)
