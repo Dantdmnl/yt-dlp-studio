@@ -2,45 +2,73 @@ name: Tests
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.workflow_ref }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  utility:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Ruff
+        run: |
+          python -m pip install "ruff>=0.12,<1"
+          ruff check .
+      - name: ShellCheck
+        run: shellcheck setup.sh run-gui.sh
+
+  windows:
+    name: Windows, Python ${{ matrix.python }}${{ matrix.spotify && ', Spotify' || '' }}
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.12"]
-        requirements: [requirements.txt, requirements-spotify.txt]
+        python: ['3.10', '3.14']
+        spotify: [false, true]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: "requirements*.txt"
-      - name: Install dependencies
+      - name: Setup (install.ps1, as Setup.cmd runs it)
         run: |
-          python -m venv .venv
+          $arguments = @{ NoPause = $true; Python = (Get-Command python).Source }
+          if ('${{ matrix.spotify }}' -eq 'true') { $arguments.Spotify = $true }
+          .\install.ps1 @arguments
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          .\.venv\Scripts\python.exe -m pip install -r ${{ matrix.requirements }}
+      - name: Setup again updates in place
+        run: |
+          .\install.ps1 -NoPause
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Development tools
+        run: |
           .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\.venv\Scripts\python.exe -m pip check
-      - name: Static checks
-        run: .\.venv\Scripts\python.exe -m ruff check .
-      - name: Install complete media tools
-        run: .\.venv\Scripts\python.exe media_tools.py --install
-      - name: Regression checks
+      - name: Unit and GUI tests
         run: .\.venv\Scripts\python.exe -B -m coverage run -m unittest discover -s tests -v
-      - name: GUI workflow regression
+      - name: GUI workflow
         run: .\.venv\Scripts\python.exe -B -m coverage run --append tests/gui_smoke.py --no-screenshots
       - name: Real audio conversion and mirroring
         run: .\.venv\Scripts\python.exe -B -m coverage run --append tests/integration_local.py
@@ -48,7 +76,56 @@ jobs:
         run: .\.venv\Scripts\python.exe -B -m coverage run --append tests/integration_sponsorblock.py
       - name: Native hidden Spotify converters
         run: .\.venv\Scripts\python.exe -B -m coverage run --append tests/integration_spotdl.py
-      - name: Coverage baseline
+      - name: Coverage
         run: .\.venv\Scripts\python.exe -m coverage report --fail-under=60
-      - name: Validate source release
+      - name: Source release
         run: .\.venv\Scripts\python.exe tools/build_release.py --output dist
+
+  linux:
+    name: Linux, Python ${{ matrix.python }}${{ matrix.spotify && ', Spotify' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12']
+        spotify: [false, true]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: "requirements*.txt"
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg xvfb xauth
+      - name: Setup (setup.sh)
+        env:
+          XDG_DATA_HOME: ${{ runner.temp }}/xdg-data
+        run: |
+          ./setup.sh --yes --menu-entry --python "$(command -v python)" ${{ matrix.spotify && '--spotify' || '--no-spotify' }}
+          test -f "$XDG_DATA_HOME/applications/yt-dlp-studio.desktop"
+      - name: Setup again updates in place
+        run: ./setup.sh --yes --no-menu-entry
+      - name: Development tools
+        run: |
+          .venv/bin/python -m pip install -r requirements-dev.txt
+          .venv/bin/python -m pip check
+      - name: Unit and GUI tests
+        run: xvfb-run -a .venv/bin/python -B -m coverage run -m unittest discover -s tests -v
+      - name: GUI workflow
+        run: xvfb-run -a .venv/bin/python -B -m coverage run --append tests/gui_smoke.py --no-screenshots
+      - name: Real audio conversion and mirroring
+        run: .venv/bin/python -B -m coverage run --append tests/integration_local.py
+      - name: SponsorBlock audio cutting
+        run: .venv/bin/python -B -m coverage run --append tests/integration_sponsorblock.py
+      - name: Native Spotify converters
+        run: .venv/bin/python -B -m coverage run --append tests/integration_spotdl.py
+      - name: Command line from the launcher
+        run: ./run-gui.sh --version
+      - name: Coverage
+        run: .venv/bin/python -m coverage report --fail-under=60

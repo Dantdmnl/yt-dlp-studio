@@ -1,19 +1,22 @@
 # Privacy and data
 
-yt-dlp Studio runs on your PC. It has no account, no telemetry and no update check, and it sends
+yt-dlp Studio runs on your computer. It has no account, no telemetry and no update check, and it sends
 nothing to its authors. It does contact the sites you download from and a few services it needs;
 this page lists them, what the app stores, and how to remove it.
 
 ## What the app stores
 
-### In `%APPDATA%\ytdlp-studio`
+### In the settings folder
+
+The settings folder is `%APPDATA%\ytdlp-studio` on Windows and `~/.config/ytdlp-studio` on Linux
+(or `$XDG_CONFIG_HOME/ytdlp-studio` when that variable is set).
 
 | File | Contents | Removed by |
 | --- | --- | --- |
 | `settings.json` | Your preferences, the Save to and mirror folders, templates, extra arguments, and the **path** to a cookies file if you chose one | You |
 | `reports\<job>.json` | For a failed or partly failed job: the links, the output folder, the paths of completed files and the error output of the downloader | You; they are not removed automatically |
 | `reports\library-migration-*.json` | A record of renamed folders, made by the migration tool | You |
-| `startup-error.log` | The technical error when the app could not start; contains paths, which include your Windows user name | Overwritten at the next failed start, or you |
+| `startup-error.log` | The technical error when the app could not start; contains paths, which include your user name | Overwritten at the next failed start, or you |
 
 ### In your library folders
 
@@ -29,7 +32,8 @@ is copied with its release folder.
 ### In the app folder and elsewhere
 
 - `.venv\`: Python packages and FFmpeg. Contains no personal data.
-- Shortcuts on the Desktop and in the Start Menu, if setup made them.
+- Shortcuts on the Desktop and in the Start Menu (Windows), or
+  `~/.local/share/applications/yt-dlp-studio.desktop` (Linux), if setup made them.
 - A cookies file, wherever you saved it. The app reads it only when it starts a download.
 
 The download queue and the log are kept in memory only and are gone when you close the app.
@@ -42,7 +46,7 @@ The download queue and the log are kept in memory only and are gone when you clo
 | Spotify links, search, artist releases | Spotify | Your IP address and what you look up. Search and artist releases use [SpotAPI](https://github.com/Aran404/SpotAPI), an **unofficial** client; see the [disclaimer](disclaimer.md#spotify-and-spotapi) |
 | Spotify downloads | YouTube Music and other services spotDL searches | Your IP address and the track searched for |
 | SponsorBlock on | [SponsorBlock](https://sponsor.ajay.app/) | Your IP address and the first characters of a hash of the video ID, not the ID itself |
-| Setup | PyPI, gyan.dev (FFmpeg) and, if you choose it, WinGet for Deno | Your IP address and the packages downloaded |
+| Setup | PyPI; on Windows also gyan.dev (FFmpeg) and, if you choose it, WinGet for Deno | Your IP address and the packages downloaded |
 | Open on Source | Your web browser opens the page | As any visit to that site |
 
 The services on this list have their own privacy policies. The authors of yt-dlp Studio receive
@@ -60,7 +64,7 @@ anything. Turn off one or both options on the **Advanced** tab if that is not wh
 
 ## Before you share a log or report
 
-Logs, recovery reports and `startup-error.log` can contain your Windows user name, folder
+Logs, recovery reports and `startup-error.log` can contain your user name, folder
 names, links and the titles of what you downloaded. Before you attach one to a bug report:
 
 - replace your user name and folder names with placeholders;
@@ -70,8 +74,8 @@ names, links and the titles of what you downloaded. Before you attach one to a b
 ## Removing everything
 
 1. Close the app.
-2. Delete `%APPDATA%\ytdlp-studio`.
-3. Delete the app folder, including `.venv`, and the shortcuts.
+2. Delete the settings folder.
+3. Delete the app folder, including `.venv`, and the shortcuts or menu entry.
 4. Delete your cookies file, if you made one.
 5. Optional: delete `download-archive.txt`, `spotdl-archive.txt` and `.studio-release.json`
    files in your library, and the `_duplicates_review` folder.

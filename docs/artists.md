@@ -1,7 +1,7 @@
 # Search and artist releases
 
-Search and artist releases need **Spotify support**. Choose it during setup, or run `Setup.cmd`
-again and answer **Yes**. Ordinary downloads work without it.
+Search and artist releases need **Spotify support**. Choose it during setup, or run setup again
+with Spotify support: `Setup.cmd` (answer **Yes**) or `./setup.sh --spotify`. Ordinary downloads work without it.
 
 !!! info "Spotify supplies the list, not the audio"
     Spotify provides the catalogue: artists, releases, track lists and metadata. spotDL then
@@ -71,7 +71,7 @@ A release job that completes some tracks but not others:
 
 - keeps and mirrors the tracks that downloaded and play correctly;
 - stays marked as **failed**, so it is not mistaken for a complete album;
-- saves a recovery report in `%APPDATA%\ytdlp-studio\reports`;
+- saves a recovery report in the `reports` folder of the [settings folder](privacy.md#what-the-app-stores);
 - lets **Retry Selected** fetch only the failed tracks.
 
 Stopping a download keeps the local files but does not start mirroring. Use **Sync Now** on the

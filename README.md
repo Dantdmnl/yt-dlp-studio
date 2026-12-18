@@ -1,10 +1,10 @@
 # yt-dlp Studio
 
-A Windows app for downloading music and video with yt-dlp and, optionally, spotDL. Paste a link,
-choose a format and a folder, and download. Review an artist's releases, cut sponsor segments
-and mirror your library to a NAS from the same queue.
+A desktop app for Windows and Linux for downloading music and video with yt-dlp and,
+optionally, spotDL. Paste a link, choose a format and a folder, and download. Review an artist's
+releases, cut sponsor segments and mirror your library to a NAS from the same queue.
 
-Version **0.2.3**, a public prerelease. Distributed as a source zip, not a standalone program.
+Version **0.3.0**, a public prerelease. Distributed as a source zip, not a standalone program.
 Not affiliated with yt-dlp, YouTube, Spotify or spotDL.
 
 ![yt-dlp Studio Simple view](docs/assets/gui-simple.png)
@@ -17,14 +17,15 @@ Not affiliated with yt-dlp, YouTube, Spotify or spotDL.
 
 ## Get started
 
-1. Install **Python 3.10 or newer** for Windows (64-bit).
+1. Install **Python 3.10 or newer**. On Linux, also install Tk support and FFmpeg, for example
+   `sudo apt install python3-venv python3-tk ffmpeg`.
 2. Download the zip from [Releases](https://github.com/Dantdmnl/yt-dlp-studio/releases) and
    extract the **whole** zip into a permanent folder.
-3. Double-click **`Setup.cmd`**. Choose whether to include Spotify support.
-4. Open **yt-dlp Studio** from the Desktop or Start Menu shortcut.
+3. Run setup: double-click **`Setup.cmd`** on Windows, or run **`./setup.sh`** on Linux.
+4. Open **yt-dlp Studio** from the shortcut or menu entry.
 
-For YouTube you also need Deno or Node.js 22+; setup offers to install Deno. The full steps are
-in [Install and first download](docs/getting-started.md).
+For YouTube you also need Deno or Node.js 22+. Run setup again to update yt-dlp. The full steps
+are in [Install and first download](docs/getting-started.md).
 
 ## Documentation
 
@@ -49,9 +50,9 @@ in [Install and first download](docs/getting-started.md).
 ## Privacy
 
 No account, no telemetry, nothing sent to the authors. Settings and failure reports are stored
-in `%APPDATA%\ytdlp-studio`; download archives in your library list what you downloaded. See
-[Privacy and data](docs/privacy.md) for every file, every service the app contacts, and how to
-remove everything.
+in `%APPDATA%\ytdlp-studio` (Windows) or `~/.config/ytdlp-studio` (Linux); download archives in
+your library list what you downloaded. See [Privacy and data](docs/privacy.md) for every file,
+every service the app contacts, and how to remove everything.
 
 ## License
 

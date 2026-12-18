@@ -14,6 +14,7 @@ ytdlp_studio/
   inspection.py    Metadata-only preview and stale-response protection
   formats.py       Simple Format/Quality choices
   processes.py     Hidden subprocesses and process-tree cancellation
+  system.py        Platform locations, repair hints and opening folders
   download_host.py Isolated provider compatibility and per-track reports
   library.py       Validated reversible legacy-folder migration
   media_tools.py   FFmpeg/ffprobe discovery and verified installation
@@ -26,6 +27,9 @@ docs/              Documentation website (Zensical); see documentation.md
 Root `ytdlp_wrapper.py` and `media_tools.py` are compatibility launchers. CLI and backend imports do not require Tk; GUI imports are lazy. Runtime packages remain in `.venv`, and user settings remain in `%APPDATA%\ytdlp-studio`, outside the repository. Do not move or rename the package independently of its root launcher scripts.
 
 ## Setup And Checks
+
+On Linux, run `./setup.sh --spotify --yes` and use `.venv/bin/python` instead of
+`.\.venv\Scripts\python.exe`; GUI tests need a display (`xvfb-run -a` works).
 
 ```powershell
 .\install.ps1 -Spotify -NoPause
@@ -49,7 +53,7 @@ Ruff and coverage data are kept under ignored `build/ruff-cache` and `build/cove
 
 Repository tests exercise actual Git ignore rules, verify no ignored files are already tracked, check local documentation links and parse PowerShell scripts. Packaging tests inject private sample files into a temporary source tree and prove they cannot enter the release. These checks complement, not replace, reviewing the staged diff for credentials and personal data.
 
-CI runs Python 3.10/3.12 with core and optional Spotify requirements, static checks, unit/GUI regressions, generated-audio integrations, a coverage baseline, and source-release validation. New behavior should receive focused tests, especially cancellation, partial failures, archive semantics, and local/NAS identity. Lint/coverage are development dependencies, not requirements for end users.
+CI lints with Ruff and ShellCheck, then runs the real setup scripts on Windows (Python 3.10 and 3.14) and Linux (Python 3.12, GUI under Xvfb), each with and without Spotify support, followed by unit/GUI regressions, generated-audio integrations, a coverage baseline and, on Windows, source-release validation. Dependabot proposes weekly updates for actions and Python packages. New behavior should receive focused tests, especially cancellation, partial failures, archive semantics, and local/NAS identity. Lint/coverage are development dependencies, not requirements for end users.
 
 ## Workflow Decisions
 

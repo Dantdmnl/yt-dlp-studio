@@ -3,7 +3,7 @@
 ## Mirror to a NAS
 
 Mirroring copies completed downloads to a second location, usually a NAS. Downloads always
-finish on your PC first.
+finish on your computer first.
 
 1. Choose a local **Save to** folder.
 2. Tick **Mirror to NAS** (Simple) or **Mirror completed downloads to a second library** on the
@@ -21,7 +21,8 @@ Turn that option off on the **Sync** tab to copy straight into the mirror root. 
 
 How mirroring behaves:
 
-- Missing folders on the NAS are created. Your Windows account must be allowed to write there.
+- Missing folders on the NAS are created. Your account must be allowed to write there. On
+  Linux, mount the share first (for example under `/mnt/nas`) and choose that folder.
 - Each file is copied to a temporary name and then renamed, so the NAS never holds a half-copied
   file.
 - Partial downloads, download archives and the `_duplicates_review` folder are not copied.
