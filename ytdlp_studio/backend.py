@@ -2,30 +2,32 @@
 
 from __future__ import annotations
 
+import filecmp
 import hashlib
 import importlib.util
-import filecmp
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import threading
 import tempfile
+import threading
 import time
 import uuid
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path, PureWindowsPath
-from typing import Callable, Iterable
 from urllib.parse import urlparse
 
-from .media_tools import find_installed_tools
 from .catalogue import request_catalogue, spotify_id
+from .media_tools import find_installed_tools
 from .processes import own_process_tree, terminate_tree, window_kwargs
+from .system import EXECUTABLE_SUFFIX, config_dir, ffmpeg_hint, setup_hint
+from .version import APP_NAME as APP_NAME
+from .version import APP_VERSION as APP_VERSION
 
-from .version import APP_NAME as APP_NAME, APP_VERSION as APP_VERSION
-CONFIG_DIR = Path(os.environ.get("APPDATA", Path.home() / ".config")) / "ytdlp-studio"
+CONFIG_DIR = config_dir()
 CONFIG_FILE = CONFIG_DIR / "settings.json"
 DEFAULT_FILENAME_TEMPLATE = "%(artist,creator,uploader|Unknown)s - %(title)s.%(ext)s"
 DEFAULT_SPOTDL_TEMPLATE = "{artists} - {title}.{output-ext}"
@@ -219,7 +221,7 @@ def validate_download(settings: Settings) -> None:
 
 def build_spotdl_command(queries: list[str], settings: Settings) -> list[str]:
     if not spotdl_available():
-        raise ValueError("Spotify support is not installed. Run .\\install.ps1 -Spotify, then reopen the app.")
+        raise ValueError(f"Spotify support is not installed. To add it, {setup_hint(spotify=True)}, then reopen the app.")
     if settings.mode != "audio":
         raise ValueError("spotDL downloads audio. Select Audio mode for Spotify links.")
     if any(query.startswith("-") for query in queries):
@@ -236,7 +238,7 @@ def build_spotdl_command(queries: list[str], settings: Settings) -> list[str]:
                "--simple-tui", "--print-errors"]
     ffmpeg = find_ffmpeg_location()
     if not ffmpeg:
-        raise ValueError("FFmpeg is missing. Run .\\install.ps1 to repair the environment.")
+        raise ValueError(f"FFmpeg is missing. To repair it, {ffmpeg_hint()}.")
     command += ["--ffmpeg", ffmpeg]
     import shlex
     backend_args = ["--ffmpeg-location", ffmpeg]
@@ -252,7 +254,7 @@ def build_spotdl_command(queries: list[str], settings: Settings) -> list[str]:
         command += ["--cookie-file", settings.cookies_file]
     if settings.sponsorblock:
         if not find_installed_tools():
-            raise ValueError("SponsorBlock cutting needs FFmpeg and ffprobe. Run .\\install.ps1 to install both.")
+            raise ValueError(f"SponsorBlock cutting needs FFmpeg and ffprobe. To install both, {ffmpeg_hint()}.")
         command.append("--sponsor-block")
     if settings.restrict_filenames:
         command += ["--restrict", "strict"]
@@ -298,7 +300,7 @@ def prepare_jobs(queries: Iterable[str], settings: Settings, cancel=None, progre
         if settings.mode != "audio":
             raise ValueError("spotDL downloads audio. Select Audio mode for Spotify links.")
         if not spotdl_available():
-            raise ValueError("Spotify support is not installed. Run .\\install.ps1 -Spotify, then reopen the app.")
+            raise ValueError(f"Spotify support is not installed. To add it, {setup_hint(spotify=True)}, then reopen the app.")
         if pending:
             jobs.extend(build_jobs(pending, settings))
             pending.clear()
@@ -607,13 +609,10 @@ def find_js_runtime() -> tuple[str, str] | None:
             key = "quickjs" if name == "qjs" else name
             return key, exe
 
-    user_deno = Path.home() / ".deno" / "bin" / "deno.exe"
+    # Deno's own installer uses this per-user folder and a fresh install may not be on PATH yet.
+    user_deno = Path.home() / ".deno" / "bin" / f"deno{EXECUTABLE_SUFFIX}"
     if user_deno.is_file():
         return "deno", str(user_deno)
-
-    codex_node = Path.home() / ".cache" / "codex-runtimes" / "codex-primary-runtime" / "dependencies" / "node" / "bin" / "node.exe"
-    if codex_node.exists():
-        return "node", str(codex_node)
 
     return None
 
@@ -642,14 +641,14 @@ def check_environment() -> list[str]:
     if ytdlp_version:
         messages.append(f"yt-dlp: {subprocess.list2cmdline(ytdlp_command)} ({ytdlp_version})")
     else:
-        messages.append("yt-dlp: missing. Run .\\install.ps1")
+        messages.append(f"yt-dlp: missing. To install it, {setup_hint()}.")
 
     if ffmpeg_location:
         messages.append(f"ffmpeg: {ffmpeg_location}")
     else:
-        messages.append("ffmpeg: missing. Run .\\install.ps1 to install the bundled project-local FFmpeg.")
+        messages.append(f"ffmpeg: missing. To install it, {ffmpeg_hint()}.")
     pair = find_installed_tools()
-    messages.append(f"ffprobe: {pair[1]}" if pair else "ffprobe: missing. SponsorBlock cutting needs .\\install.ps1.")
+    messages.append(f"ffprobe: {pair[1]}" if pair else f"ffprobe: missing. SponsorBlock cutting needs it; {ffmpeg_hint()}.")
 
     if js_runtime:
         messages.append(f"js runtime: {js_runtime[0]} at {js_runtime[1]}")
@@ -771,9 +770,7 @@ def is_useful_duplicate_title(value: str) -> bool:
         return False
     if len(value) < 4 and not any(char.isdigit() for char in value):
         return False
-    if len(words) <= 2 and DUPLICATE_VERSION_WORD_RE.fullmatch(value):
-        return False
-    return True
+    return not (len(words) <= 2 and DUPLICATE_VERSION_WORD_RE.fullmatch(value))
 
 
 def filename_title_candidates(path: Path) -> list[str]:
@@ -1070,7 +1067,7 @@ def build_command(urls: Iterable[str], settings: Settings) -> list[str]:
         command.append("--no-playlist")
     if settings.sponsorblock:
         if not find_installed_tools():
-            raise ValueError("SponsorBlock cutting needs FFmpeg and ffprobe. Run .\\install.ps1 to install both.")
+            raise ValueError(f"SponsorBlock cutting needs FFmpeg and ffprobe. To install both, {ffmpeg_hint()}.")
         command += ["--sponsorblock-remove", ",".join(SPONSORBLOCK_CATEGORIES)]
     if settings.keep_original:
         command.append("--keep-video")
@@ -1184,18 +1181,18 @@ def sync_output_dir(settings: Settings, output: Callable[[str], None], files=Non
         return 1
     output(f"Syncing completed files from {source} to {target}\n")
 
-    for source_file in source.rglob("*") if files is None else files:
+    for candidate in source.rglob("*") if files is None else files:
         if cancel and cancel.is_set():
             output("Mirroring stopped; completed local files are preserved.\n")
             return 130
-        if not source_file.is_file() or not should_sync_file(source_file):
+        if not candidate.is_file() or not should_sync_file(candidate):
             continue
         try:
-            source_file = source_file.resolve()
+            source_file = candidate.resolve()
             relative = source_file.relative_to(source)
         except (OSError, ValueError) as exc:
             failed += 1
-            output(f"Sync warning: could not validate library file {source_file}: {exc}\n")
+            output(f"Sync warning: could not validate library file {candidate}: {exc}\n")
             continue
         if DUPLICATE_REVIEW_DIR in relative.parts:
             continue

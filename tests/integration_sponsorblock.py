@@ -7,12 +7,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ytdlp_studio import backend as app
-from ytdlp_studio.media_tools import find_installed_tools
 from mutagen.mp3 import MP3
 from yt_dlp import YoutubeDL
 from yt_dlp.postprocessor.modify_chapters import ModifyChaptersPP
 from yt_dlp.postprocessor.sponsorblock import SponsorBlockPP
+
+from ytdlp_studio import backend as app
+from ytdlp_studio.media_tools import find_installed_tools
 
 
 def main():
@@ -42,9 +43,10 @@ def main():
         print(f"PASS: real FFmpeg/ffprobe cut a {original_duration:.2f}s file to {duration:.2f}s, removing sponsor, outro and non-music tags")
         if app.spotdl_available():
             import shlex
+
+            from spotdl.download.downloader import SPONSOR_BLOCK_CATEGORIES
             from spotdl.utils.arguments import create_parser
             from spotdl.utils.formatter import args_to_ytdlp_options
-            from spotdl.download.downloader import SPONSOR_BLOCK_CATEGORIES
             settings = app.Settings(output_dir=folder)
             command = app.build_spotdl_command(["Artist - Song"], settings)
             parsed = create_parser().parse_args(command[4:])

@@ -9,6 +9,7 @@ import sys
 import traceback
 
 from . import backend as core
+from .system import setup_hint
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -139,7 +140,7 @@ def run_cli(args: argparse.Namespace) -> int:
             if not settings.playlist:
                 raise ValueError("Enable playlists to download an artist's albums and singles.")
             if not core.spotdl_available():
-                raise ValueError("Install Spotify support with .\\install.ps1 -Spotify first.")
+                raise ValueError(f"Spotify support is not installed. To add it, {setup_hint(spotify=True)}.")
             catalogue = core.request_catalogue("artist", args.discography, all_editions=settings.spotify_all_editions)
             jobs.extend(core.build_discography_jobs(catalogue, settings))
             core.cli_output(f"{catalogue['artist']}: {len(catalogue['items'])} releases; {catalogue['groups']} release groups scanned.\n")
@@ -191,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
             core.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
             log_file = core.CONFIG_DIR / "startup-error.log"
             log_file.write_text(details, encoding="utf-8")
-            message = f"Could not start {core.APP_NAME}.\n\nDetails: {log_file}\n\nRun .\\install.ps1 to repair the environment."
+            message = f"Could not start {core.APP_NAME}.\n\nDetails: {log_file}\n\nTo repair the environment, {setup_hint()}."
         except OSError:
             message = details
         if os.name == "nt":
@@ -199,6 +200,16 @@ def main(argv: list[str] | None = None) -> int:
             ctypes.windll.user32.MessageBoxW(None, message, core.APP_NAME, 16)
         else:
             print(message, file=sys.stderr)
+            # A launcher or menu entry has no visible terminal; show the message if Tk itself works.
+            try:
+                import tkinter
+                from tkinter import messagebox
+                root = tkinter.Tk()
+                root.withdraw()
+                messagebox.showerror(core.APP_NAME, message, parent=root)
+                root.destroy()
+            except Exception:
+                pass
         return 1
     app.mainloop()
     return 0

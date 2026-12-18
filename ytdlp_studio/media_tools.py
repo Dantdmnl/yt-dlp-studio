@@ -14,6 +14,8 @@ import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
 
+from .system import ffmpeg_hint
+
 BUILD_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
 
 
@@ -49,7 +51,7 @@ def install_tools() -> tuple[Path, Path]:
         except (OSError, RuntimeError, subprocess.TimeoutExpired):
             print("Existing media tools failed validation; installing a project-local pair.", flush=True)
     if os.name != "nt" or sys.maxsize <= 2**32:
-        raise RuntimeError("Install FFmpeg and ffprobe for your platform and put both in the same PATH folder.")
+        raise RuntimeError(f"FFmpeg and ffprobe were not found on PATH. To install both, {ffmpeg_hint()}.")
     if sys.prefix == sys.base_prefix:
         raise RuntimeError("Run this installer with the project's .venv Python.")
     destination = Path(sys.prefix) / "tools" / "ffmpeg"
@@ -104,7 +106,7 @@ def main() -> int:
     try:
         tools = install_tools() if args.install else find_installed_tools()
         if not tools:
-            raise RuntimeError("FFmpeg + ffprobe are missing. Run .\\install.ps1.")
+            raise RuntimeError(f"FFmpeg and ffprobe are missing. To install both, {ffmpeg_hint()}.")
         verify_tools(tools)
         return 0
     except Exception as exc:

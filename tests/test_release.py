@@ -83,6 +83,11 @@ print('Extracted source GUI initialized successfully')
                 self.assertIn("Setup.cmd", names)
                 self.assertIn("docs/user-guide.md", names)
                 self.assertIn("docs/troubleshooting.md", names)
+                for script in ("setup.sh", "run-gui.sh"):
+                    info = package.getinfo(script)
+                    self.assertEqual((info.external_attr >> 16) & 0o777, 0o755, script)
+                    self.assertNotIn(b"\r\n", package.read(script), script)
+                self.assertIn("docs/assets/gui-simple.png", names)
                 self.assertFalse(any(name.startswith((".git", ".venv", "tests/", "tools/", "build/", "dist/")) or "__pycache__" in name for name in names))
                 package.extractall(base / "extracted")
             result = subprocess.run([sys.executable, "-B", str(base / "extracted" / "ytdlp_wrapper.py"), "--version"],

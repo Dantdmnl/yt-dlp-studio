@@ -6,12 +6,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from tests.fixtures import ARTIST, client_for, edition, group
 from ytdlp_studio import backend as core
 from ytdlp_studio import browser as browser_module
 from ytdlp_studio.catalogue import artist_discography
 from ytdlp_studio.gui import StudioApp, tb
 from ytdlp_studio.inspection import PreviewController
-from tests.fixtures import ARTIST, client_for, edition, group
 
 
 @unittest.skipIf(os.name != "nt" and not os.environ.get("DISPLAY"), "GUI tests need a display")
@@ -382,7 +382,7 @@ class GuiTests(unittest.TestCase):
         window.simple_link_var.set(ARTIST)
         with patch.object(core, "request_catalogue", return_value=collection), patch.object(core, "run_download_job", side_effect=download) as run:
             window.simple_download()
-            self.wait_until(lambda: entered.is_set())
+            self.wait_until(entered.is_set)
             window.update_queue_summary()
             self.assertEqual(window.queue_var.get(), "Queued: 2 | Active: 1")
             self.assertEqual(len(window.job_table.get_children()), 3)
@@ -435,7 +435,7 @@ class GuiTests(unittest.TestCase):
         placeholder = core.DownloadJob([ARTIST], self.settings, status="Discovering")
         with patch.object(threading.Thread, "start", side_effect=RuntimeError("thread unavailable")):
             with self.assertRaisesRegex(ValueError, "Could not start"):
-                window.prepare_batch(lambda: [], lambda *args: None, threading.Event(), placeholder)
+                window.prepare_batch(list, lambda *args: None, threading.Event(), placeholder)
         self.assertFalse(window.preparing)
         self.assertEqual(placeholder.status, "Failed")
         self.assertTrue(window.jobs.empty())

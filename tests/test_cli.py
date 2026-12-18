@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from tests.fixtures import ARTIST
 from ytdlp_studio import backend, cli
 from ytdlp_studio.version import APP_VERSION
-from tests.fixtures import ARTIST
 
 
 class CliTests(unittest.TestCase):

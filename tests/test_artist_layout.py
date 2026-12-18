@@ -6,7 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tests.fixtures import ARTIST, client_for, edition, group
-from ytdlp_studio import backend as core, cli
+from ytdlp_studio import backend as core
+from ytdlp_studio import cli
 from ytdlp_studio.catalogue import artist_discography
 
 

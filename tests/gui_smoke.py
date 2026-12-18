@@ -7,11 +7,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from PIL import ImageGrab
+
+from tests.fixtures import ARTIST, client_for, edition, group
 from ytdlp_studio import backend as app
 from ytdlp_studio import browser as music_browser
-from tests.fixtures import ARTIST, client_for, edition, group
 from ytdlp_studio.catalogue import artist_discography
-from PIL import ImageGrab
 from ytdlp_studio.gui import StudioApp
 
 

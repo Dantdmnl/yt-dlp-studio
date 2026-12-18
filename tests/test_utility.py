@@ -30,7 +30,7 @@ class UtilityTests(unittest.TestCase):
     @patch.object(app.shutil, "which", return_value=None)
     @patch.object(app.Path, "home")
     def test_finds_deno_in_standard_user_install_path(self, home, _):
-        deno = self.root / ".deno" / "bin" / "deno.exe"
+        deno = self.root / ".deno" / "bin" / f"deno{app.EXECUTABLE_SUFFIX}"
         deno.parent.mkdir(parents=True)
         deno.touch()
         home.return_value = self.root
@@ -67,7 +67,7 @@ class UtilityTests(unittest.TestCase):
 
     @patch.object(app, "spotdl_available", return_value=False)
     def test_missing_optional_dependency_has_actionable_error(self, _):
-        with self.assertRaisesRegex(ValueError, "install.ps1 -Spotify"):
+        with self.assertRaisesRegex(ValueError, "Spotify support is not installed.*(Setup.cmd|setup.sh --spotify)"):
             app.build_jobs(["https://open.spotify.com/track/id"], self.settings)
 
     @patch.object(app, "find_ffmpeg_location", return_value="ffmpeg.exe")
@@ -106,7 +106,7 @@ class UtilityTests(unittest.TestCase):
     @patch.object(app, "find_ffmpeg_location", return_value="ffmpeg.exe")
     def test_sponsorblock_missing_probe_has_repair_message(self, *_):
         self.settings.sponsorblock = True
-        with self.assertRaisesRegex(ValueError, "ffprobe.*install.ps1"):
+        with self.assertRaisesRegex(ValueError, "ffprobe.*(Setup.cmd|package manager)"):
             app.build_command(["https://youtube.com/watch?v=id"], self.settings)
 
     @patch.object(app, "find_ytdlp_command", return_value=["yt-dlp"])

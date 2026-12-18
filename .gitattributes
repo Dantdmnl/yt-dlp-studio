@@ -1,0 +1,7 @@
+# Normalize text in the repository; give scripts the line endings their shell needs.
+* text=auto
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.vbs text eol=crlf
+*.png binary

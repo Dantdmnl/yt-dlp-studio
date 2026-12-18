@@ -2,22 +2,25 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import os
 import queue
 import subprocess
 import sys
 import threading
-import traceback
-from pathlib import Path
-from typing import Callable
 import tkinter as tk
-from tkinter import filedialog, font as tkfont, messagebox, ttk
+import traceback
+from collections.abc import Callable
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+from tkinter import font as tkfont
 
 from . import backend as core
 from .formats import choices_for, selection_for
 from .inspection import PreviewController, preview_summary
 from .processes import hide_child_windows
+from .system import open_folder
 
 try:
     import ttkbootstrap as tb
@@ -79,10 +82,11 @@ class StudioApp(tk.Tk):
 
     def _configure_style(self) -> None:
         self.configure(background="#eef2f7")
-        default_font = tkfont.Font(family="Segoe UI", size=10)
-        title_font = tkfont.Font(family="Segoe UI", size=18, weight="bold")
-        subtitle_font = tkfont.Font(family="Segoe UI", size=10)
-        section_font = tkfont.Font(family="Segoe UI", size=10, weight="bold")
+        family = "Segoe UI" if os.name == "nt" else tkfont.nametofont("TkDefaultFont").actual("family")
+        default_font = tkfont.Font(family=family, size=10)
+        title_font = tkfont.Font(family=family, size=18, weight="bold")
+        subtitle_font = tkfont.Font(family=family, size=10)
+        section_font = tkfont.Font(family=family, size=10, weight="bold")
         self._fonts = (default_font, title_font, subtitle_font, section_font)
         self.option_add("*Text.Font", default_font)
         self.option_add("*Listbox.Font", default_font)
@@ -90,10 +94,8 @@ class StudioApp(tk.Tk):
             style = tb.Style("flatly")
         else:
             style = ttk.Style(self)
-            try:
+            with contextlib.suppress(tk.TclError):
                 style.theme_use("clam")
-            except tk.TclError:
-                pass
         self._style = style
         self.primary_button_style = "primary.TButton" if tb else "Accent.TButton"
         self.secondary_button_style = "secondary.TButton" if tb else "TButton"
@@ -475,7 +477,7 @@ class StudioApp(tk.Tk):
             selectbackground="#2563eb",
             padx=12,
             pady=10,
-            font=("Consolas", 9),
+            font=("Consolas", 9) if os.name == "nt" else "TkFixedFont",
         )
         self.log.grid(row=3, column=0, sticky="nsew")
         log_scroll = ttk.Scrollbar(parent, orient="vertical", command=self.log.yview)
@@ -724,10 +726,10 @@ class StudioApp(tk.Tk):
         if not folder.is_dir():
             self.status_var.set("The download folder does not exist yet")
             return
-        if os.name == "nt":
-            os.startfile(folder)
-        else:
-            subprocess.Popen(["xdg-open", str(folder)])
+        try:
+            open_folder(folder)
+        except OSError as exc:
+            self.status_var.set(str(exc))
 
     def remove_finished(self) -> None:
         active = {"Queued", "Downloading", "Syncing", "Reviewing", "Discovering"}
@@ -1079,10 +1081,8 @@ class StudioApp(tk.Tk):
                                                      exact_only=exact_only, sync_dir=sync_dir), "Duplicate review")
 
     def paste_urls(self) -> None:
-        try:
+        with contextlib.suppress(tk.TclError):
             self.add_urls(core.extract_urls(self.clipboard_get()))
-        except tk.TclError:
-            pass
 
     def add_urls(self, urls: list[str]) -> int:
         added = 0
@@ -1223,9 +1223,9 @@ class StudioApp(tk.Tk):
         output_dir = Path(self._vars["output_dir"].get()).expanduser()
         output_dir.mkdir(parents=True, exist_ok=True)
         try:
-            os.startfile(output_dir)
-        except AttributeError:
-            subprocess.Popen(["xdg-open", str(output_dir)])
+            open_folder(output_dir)
+        except OSError as exc:
+            self.status_var.set(str(exc))
 
     def copy_log(self) -> None:
         text = self.log.get("1.0", "end-1c")
