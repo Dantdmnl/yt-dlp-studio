@@ -12,6 +12,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The requirements files are ranges, not pins: setup installs the newest version that fits.
+    # Only widen a range when it shuts out a new release; never raise a lower bound, which
+    # breaks Python 3.10 and spotDL's own pins.
+    versioning-strategy: increase-if-necessary
     groups:
       python:
         patterns: ["*"]
