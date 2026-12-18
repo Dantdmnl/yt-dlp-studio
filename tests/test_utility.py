@@ -40,11 +40,86 @@ class UtilityTests(unittest.TestCase):
     def test_legacy_polluted_mirror_path_is_recovered(self):
         settings = app.Settings(output_dir="D:/Music/Artist", sync_dir="G:/Multimedia/Music/A/Music/Artist")
         settings = app.normalize_settings(settings)
-        self.assertEqual(Path(settings.sync_library_root), Path("G:/Multimedia/Music"))
         self.assertEqual(app.resolve_sync_target(settings), Path("G:/Multimedia/Music/Artist"))
         for name in ("A", "Music", "Other Artist", "Artist"):
             settings.output_dir = "D:/Music/" + name
             self.assertEqual(app.resolve_sync_target(settings), Path("G:/Multimedia/Music") / name)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows drive and share paths")
+    def test_mirror_pair_edge_cases(self):
+        nas = "//192.168.1.2/backup/Multimedia"
+        cases = [
+            # Same trailing folders are the same place on both sides.
+            ("D:/Music/Covers & YouTube Artists/Maphra", nas + "/Music/Covers & YouTube Artists/Maphra", "D:/", nas),
+            ("D:/Music", nas + "/Music", "D:/", nas),
+            # Names compare without case; separators and dots are normalized.
+            ("d:\\music\\.\\Artist\\", nas + "/MUSIC/artist/", "d:/", nas),
+            ("D:/Music/Other/../Artist", nas + "/Music/Artist", "D:/", nas),
+            # A mirror named like a folder above the local one is that folder.
+            ("D:/Music/Artist", nas + "/Music", "D:/", nas),
+            ("D:/Music/Covers & YouTube Artists/Maphra", nas + "/Music", "D:/", nas),
+            ("D:/Music/Covers & YouTube Artists/Maphra", nas + "/Music/Covers & YouTube Artists", "D:/", nas),
+            ("D:/Music/Rock/Music/Artist", nas + "/Music", "D:/Music/Rock", nas),
+            # Otherwise the mirror holds the local folder.
+            ("D:/Downloads/Artist", nas + "/Audio", "D:/Downloads", nas + "/Audio"),
+            # Share and drive roots are never stripped.
+            ("D:/Music", "//nas/Music", "D:/", "//nas/Music"),
+            ("D:/", "G:/", "D:/", "G:/"),
+            ("D:/Music/Artist", "G:/", "D:/Music", "G:/"),
+        ]
+        for output_dir, mirror_dir, local, mirror in cases:
+            with self.subTest(output_dir=output_dir, mirror_dir=mirror_dir):
+                self.assertEqual(app.mirror_pair(output_dir, mirror_dir), (Path(local), Path(mirror)))
+
+    @unittest.skipIf(sys.platform == "win32", "POSIX paths")
+    def test_mirror_pair_on_posix_is_case_sensitive(self):
+        self.assertEqual(app.mirror_pair("/home/user/Music/Artist", "/mnt/nas/Music/Artist"),
+                         (Path("/home/user"), Path("/mnt/nas")))
+        self.assertEqual(app.mirror_pair("/home/user/music", "/mnt/nas/Music"),
+                         (Path("/home/user"), Path("/mnt/nas/Music")))
+        self.assertEqual(app.mirror_pair("/", "/mnt/nas"), (Path("/"), Path("/mnt/nas")))
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows drive and share paths")
+    def test_mirror_follows_the_full_relative_path(self):
+        nas = Path("//192.168.1.2/backup/Multimedia")
+        settings = app.Settings(output_dir="D:/Music", sync_dir=str(nas / "Music"), sync_enabled=True)
+        settings = app.normalize_settings(settings)
+        self.assertEqual((Path(settings.sync_local_root), Path(settings.sync_library_root)), (Path("D:/"), nas))
+        expected = {
+            "D:/Music": nas / "Music",
+            "D:/Music/Covers & YouTube Artists/Maphra": nas / "Music" / "Covers & YouTube Artists" / "Maphra",
+            "d:/music/covers & youtube artists": nas / "music" / "covers & youtube artists",
+            "D:/": nas,
+            # Outside the pair, such as another drive: the folder name is kept, as before.
+            "E:/Downloads/Artist": nas / "Artist",
+        }
+        for output_dir, target in expected.items():
+            with self.subTest(output_dir=output_dir):
+                settings.output_dir = output_dir
+                self.assertEqual(app.resolve_sync_target(settings), target)
+                app.validate_download(settings)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows drive and share paths")
+    def test_saved_root_without_local_pair_keeps_old_behaviour(self):
+        settings = app.Settings(output_dir="D:/Music/Artist", sync_dir="G:/Music/Artist",
+                                sync_library_root="G:/Music", sync_enabled=True)
+        self.assertEqual(app.resolve_sync_target(settings), Path("G:/Music/Artist"))
+        settings = app.normalize_settings(settings)
+        self.assertEqual((Path(settings.sync_local_root), Path(settings.sync_library_root)), (Path("D:/"), Path("G:/")))
+        settings.output_dir = "D:/Music/Artist/Live"
+        self.assertEqual(app.resolve_sync_target(settings), Path("G:/Music/Artist/Live"))
+
+    def test_mirror_that_is_the_local_folder_is_refused_with_both_paths(self):
+        local = self.root / "Music" / "Artist"
+        local.mkdir(parents=True)
+        for mirror in (local, local / "inside", self.root / "Music"):
+            with self.subTest(mirror=mirror):
+                settings = app.Settings(output_dir=str(local), sync_dir=str(mirror), sync_enabled=True,
+                                        sync_match_output_folder=False)
+                with self.assertRaises(ValueError) as caught:
+                    app.validate_download(settings)
+                self.assertIn(str(local.resolve()), str(caught.exception))
+                self.assertIn("Mirror to", str(caught.exception))
 
     def test_explicit_nested_root_is_preserved(self):
         settings = app.Settings(output_dir="D:/Music/Artist", sync_dir="G:/Music/Curated",

@@ -327,6 +327,8 @@ class MusicBrowser(tk.Toplevel):
             self.cancel_button.configure(state="disabled")
             self.render()
             self.status.set(error)
+            if error != "Preparation cancelled.":
+                messagebox.showerror("Music discovery", error, parent=self)
             return
         self.owner.status_var.set(f"Queued {count} download jobs")
         self.owner.lift()

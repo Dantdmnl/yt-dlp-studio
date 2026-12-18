@@ -276,6 +276,62 @@ class GuiTests(unittest.TestCase):
             self.wait_until(lambda: not window.preparation_worker.is_alive() and window.ui_events.empty())
             self.assertTrue(window.jobs.empty())
 
+    def test_failed_browser_preparation_reports_error_and_frees_the_window(self):
+        window = self.window
+        browser = window.open_music_browser()
+        browser.items = {ARTIST: {"kind": "track", "url": ARTIST, "title": "Song", "artist": "Artist", "info": ""}}
+        browser.render()
+        browser.table.selection_set(ARTIST)
+        with patch.object(core, "build_jobs", side_effect=ValueError("The mirror folder overlaps")), \
+                patch.object(browser_module.messagebox, "showerror") as shown:
+            browser.download_selected()
+            self.wait_until(lambda: not window.preparing and not browser.busy)
+        shown.assert_called_once()
+        self.assertEqual(window.status_var.get(), "The mirror folder overlaps")
+        self.assertTrue(browser.winfo_exists())
+        self.assertTrue(window.jobs.empty())
+
+    def test_mirror_keeps_nested_paths_when_browsing_from_any_folder(self):
+        window = self.window
+        from ytdlp_studio import gui as gui_module
+        local, nas = Path(self.temp.name) / "Local" / "Music", Path(self.temp.name) / "NAS" / "Multimedia"
+        nested = local / "Covers & YouTube Artists" / "Maphra"
+        def browse(folder):
+            with patch.object(gui_module.filedialog, "askdirectory", return_value=str(folder)):
+                window.browse_sync()
+        window._vars["output_dir"].set(str(local))
+        browse(nas / "Music")
+        window._vars["output_dir"].set(str(nested))
+        self.assertEqual(Path(window._vars["sync_dir"].get()), nas / "Music" / "Covers & YouTube Artists" / "Maphra")
+        # Choosing the mirror again from the nested folder keeps the same pair.
+        browse(nas / "Music" / "Covers & YouTube Artists" / "Maphra")
+        window._vars["output_dir"].set(str(local))
+        self.assertEqual(Path(window._vars["sync_dir"].get()), nas / "Music")
+        # A browser destination inside the library uses the same pair.
+        settings = window._settings_from_ui()
+        settings.output_dir = str(nested)
+        self.assertEqual(core.resolve_sync_target(settings), nas / "Music" / "Covers & YouTube Artists" / "Maphra")
+        # Turning following off keeps the literal folder; turning it on again follows the pair.
+        window._vars["sync_match_output_folder"].set(False)
+        window._vars["output_dir"].set(str(nested))
+        self.assertEqual(Path(window._vars["sync_dir"].get()), nas / "Music")
+        window._vars["sync_match_output_folder"].set(True)
+        self.assertEqual(Path(window._vars["sync_dir"].get()), nas / "Music" / "Covers & YouTube Artists" / "Maphra")
+        # Choosing the top mirror folder while a nested folder is shown pairs the matching folders.
+        browse(nas / "Music")
+        self.assertEqual(Path(window._vars["sync_dir"].get()), nas / "Music" / "Covers & YouTube Artists" / "Maphra")
+
+    def test_browse_mirror_refuses_the_local_folder(self):
+        window = self.window
+        nas = str(Path(self.temp.name) / "NAS")
+        window._vars["sync_dir"].set(nas)
+        from ytdlp_studio import gui as gui_module
+        with patch.object(gui_module.filedialog, "askdirectory", return_value=self.settings.output_dir), \
+                patch.object(gui_module.messagebox, "showerror") as shown:
+            window.browse_sync()
+        shown.assert_called_once()
+        self.assertEqual(window._vars["sync_dir"].get(), nas)
+
     def test_stop_cancels_entire_queue_and_does_not_automatically_resume(self):
         window = self.window
         entered = threading.Event()

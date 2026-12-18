@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 - 2026-12-18
+
+- Mirror nested folders to the matching place: the app remembers which local folder belongs to the mirror you choose, so `D:\Music\Covers\Artist` goes to `\\NAS\...\Music\Covers\Artist` instead of `\\NAS\...\Artist`, whichever of those folders you chose the mirror from. Existing settings are carried over.
+- Refuse the local folder, or a folder inside or around it, as mirror under **Browse**, and name both folders when a download stops for that reason.
+- Show an error from **Download Selected** in Find Music in a dialog and in the main window, which kept saying *Preparing download jobs...*.
+
 ## 0.3.1 - 2026-12-18
 
 - Write the release checksum file with Unix line endings, so `sha256sum -c` accepts it on Linux.

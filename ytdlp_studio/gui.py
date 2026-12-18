@@ -260,6 +260,7 @@ class StudioApp(tk.Tk):
             "sync_enabled": tk.BooleanVar(),
             "sync_dir": tk.StringVar(),
             "sync_library_root": tk.StringVar(),
+            "sync_local_root": tk.StringVar(),
             "sync_match_output_folder": tk.BooleanVar(),
             "auto_dedupe_after_download": tk.BooleanVar(),
             "dedupe_exact_only": tk.BooleanVar(),
@@ -807,20 +808,27 @@ class StudioApp(tk.Tk):
         if self._sync_field_updating:
             return
         settings = self._settings_from_ui()
-        target = Path(settings.sync_dir).expanduser()
-        source = Path(settings.output_dir).expanduser()
-        if settings.sync_match_output_folder and target.name.casefold() == source.name.casefold():
-            target = target.parent
-        self._vars["sync_library_root"].set(str(target) if settings.sync_dir.strip() else "")
+        if not settings.sync_dir.strip() or not settings.output_dir.strip():
+            local_root, mirror_root = "", settings.sync_dir.strip()
+        else:
+            # The folder you choose is the mirror of the local folder shown at that moment.
+            local, mirror = core.mirror_pair(settings.output_dir, settings.sync_dir)
+            local_root, mirror_root = str(local), str(mirror)
+        self._vars["sync_local_root"].set(local_root)
+        self._vars["sync_library_root"].set(mirror_root)
 
     def apply_matched_sync_field(self) -> None:
         if self._sync_field_updating:
             return
         try:
             settings = self._settings_from_ui()
-            if settings.sync_dir.strip() and not settings.sync_library_root:
-                self._vars["sync_library_root"].set(str(core.infer_sync_library_root(settings)))
-                settings.sync_library_root = self._vars["sync_library_root"].get()
+            if not settings.output_dir.strip():
+                return
+            if settings.sync_dir.strip() and not (settings.sync_library_root and settings.sync_local_root):
+                local, mirror = core.sync_pair(settings)
+                self._vars["sync_local_root"].set(str(local))
+                self._vars["sync_library_root"].set(str(mirror))
+                settings.sync_local_root, settings.sync_library_root = str(local), str(mirror)
             if settings.sync_enabled and settings.sync_dir.strip() and settings.sync_match_output_folder:
                 resolved = str(core.resolve_sync_target(settings))
                 if resolved != settings.sync_dir:
@@ -1173,6 +1181,11 @@ class StudioApp(tk.Tk):
     def browse_sync(self) -> None:
         selected = filedialog.askdirectory(initialdir=self._vars["sync_dir"].get() or str(Path.home()))
         if selected:
+            local = self._vars["output_dir"].get().strip()
+            if local and core.folders_overlap(Path(selected).expanduser().resolve(), Path(local).expanduser().resolve()):
+                messagebox.showerror(core.APP_NAME, f"{selected} is your local folder, or inside or around it. "
+                                     "Choose the folder on your NAS or second disk; the mirror was not changed.")
+                return
             self._sync_field_updating = True
             self._vars["sync_dir"].set(selected)
             self._sync_field_updating = False
@@ -1326,6 +1339,10 @@ class StudioApp(tk.Tk):
                             self.enqueue_jobs(jobs)
                         except ValueError as exc:
                             error = str(exc)
+                    if error:
+                        # The caller may show the error in its own window; the main status must not
+                        # keep saying that jobs are being prepared.
+                        self.status_var.set(error)
                     if placeholder:
                         if error:
                             self.set_job_status(placeholder, "Cancelled" if cancelled.is_set() or self.closing else "Failed")

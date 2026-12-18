@@ -48,7 +48,6 @@ def main(screenshots=True):
         for name in ("A", "Music", "ArtistName"):
             window._vars["output_dir"].set("D:/Music/" + name)
             assert Path(window._vars["sync_dir"].get()) == Path("G:/Multimedia/Music") / name
-            assert Path(window._vars["sync_library_root"].get()) == Path("G:/Multimedia/Music")
         window.update()
         capture("simple-mirror.png")
         window.preview_title.set("Sample Song")
