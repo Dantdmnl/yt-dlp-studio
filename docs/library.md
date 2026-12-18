@@ -7,17 +7,26 @@ finish on your computer first.
 
 1. Choose a local **Save to** folder.
 2. Tick **Mirror to NAS** (Simple) or **Mirror completed downloads to a second library** on the
-   **Sync** tab (Advanced), and choose the mirror root, for example `\\NAS\Media\Music`.
+   **Sync** tab (Advanced), and choose the mirror folder, for example `\\NAS\Media\Music`.
 
-With **Follow the local artist/project folder** on (the default), the mirror follows the last
-folder of your local path:
+With **Follow the local artist/project folder** on (the default), the app remembers which local
+folder belongs to the mirror folder you choose, and later local folders keep their whole path below
+it. Choose the mirror of the folder shown under **Save to**, or a folder above it with the same name:
 
-| Local folder | Mirror root | Files are copied to |
-| --- | --- | --- |
-| `D:\Music\ArtistName` | `\\NAS\Media\Music` | `\\NAS\Media\Music\ArtistName` |
+| Save to when you choose | Mirror you choose | Later Save to | Files are copied to |
+| --- | --- | --- | --- |
+| `D:\Music` | `\\NAS\Media\Music` | `D:\Music\Covers\Artist` | `\\NAS\Media\Music\Covers\Artist` |
+| `D:\Music\Covers\Artist` | `\\NAS\Media\Music\Covers\Artist` | `D:\Music` | `\\NAS\Media\Music` |
+| `D:\Music\Covers\Artist` | `\\NAS\Media\Music` | `D:\Music\Other` | `\\NAS\Media\Music\Other` |
+| `D:\Downloads\Artist` | `\\NAS\Audio` (another name) | `D:\Downloads\Band` | `\\NAS\Audio\Band` |
 
-Turn that option off on the **Sync** tab to copy straight into the mirror root. The
-[artist layout](artists.md#artist-layout) applies on both sides.
+A local folder outside the remembered part, such as one on another drive, goes into the mirror
+with its own folder name. **Mirror to** (Simple) and **Mirror folder** (Sync tab) always show where
+files will go. Turn the option off on the **Sync** tab to copy straight into the folder you chose.
+The [artist layout](artists.md#artist-layout) applies on both sides.
+
+The mirror can never be the local folder, or a folder inside or around it: **Browse** refuses such a
+folder, and a download stops before it starts and names both folders.
 
 How mirroring behaves:
 

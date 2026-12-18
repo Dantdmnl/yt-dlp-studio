@@ -108,6 +108,8 @@ class Settings:
     sync_enabled: bool = False
     sync_dir: str = ""
     sync_library_root: str = ""
+    # The local folder that corresponds to sync_library_root; subfolders keep their path below it.
+    sync_local_root: str = ""
     sync_match_output_folder: bool = True
     auto_dedupe_after_download: bool = False
     dedupe_exact_only: bool = False
@@ -153,8 +155,10 @@ def subprocess_window_kwargs() -> dict[str, int]:
 
 
 def normalize_settings(settings: Settings) -> Settings:
-    if settings.sync_dir and settings.sync_match_output_folder and not settings.sync_library_root:
-        settings.sync_library_root = str(infer_sync_library_root(settings))
+    if settings.sync_dir and settings.sync_match_output_folder and settings.output_dir.strip() and not (
+            settings.sync_library_root and settings.sync_local_root):
+        local_root, mirror_root = sync_pair(settings)
+        settings.sync_local_root, settings.sync_library_root = str(local_root), str(mirror_root)
     if settings.provider not in {"Auto", "yt-dlp", "spotDL"}:
         settings.provider = "Auto"
     if settings.mode not in {"audio", "video"}:
@@ -206,6 +210,10 @@ def provider_for(query: str, settings: Settings) -> str:
     return "spotDL" if host in {"open.spotify.com", "spotify.link"} else "yt-dlp"
 
 
+def folders_overlap(first: Path, second: Path) -> bool:
+    return first == second or first in second.parents or second in first.parents
+
+
 def validate_download(settings: Settings) -> None:
     if not settings.output_dir.strip():
         raise ValueError("Choose a local library folder first.")
@@ -214,8 +222,10 @@ def validate_download(settings: Settings) -> None:
             raise ValueError("Choose a mirror folder or turn mirroring off.")
         source = Path(settings.output_dir).expanduser().resolve()
         target = resolve_sync_target(settings).resolve()
-        if source == target or source in target.parents or target in source.parents:
-            raise ValueError("Choose separate local and mirror folders that do not contain one another.")
+        if folders_overlap(source, target):
+            raise ValueError(f"The mirror folder {target} is the local folder {source}, or inside or around it. "
+                             "Choose your NAS folder with Browse next to Mirror to (Simple) or Mirror folder "
+                             "(Sync tab), or turn mirroring off.")
     if settings.cookies_file and not Path(settings.cookies_file).expanduser().is_file():
         raise ValueError("The selected cookies file does not exist.")
 
@@ -550,6 +560,7 @@ def build_discography_jobs(catalogue: dict, settings: Settings, releases: list[d
             if settings.sync_enabled:
                 copy.sync_dir = str(resolve_sync_target(settings) / folder)
                 copy.sync_library_root = ""
+                copy.sync_local_root = ""
                 copy.sync_match_output_folder = False
         else:
             # Flat artist downloads keep filename customization, not template subfolders.
@@ -1163,12 +1174,61 @@ def infer_sync_library_root(settings: Settings) -> Path:
     return target_root
 
 
+def clean_path(value: str) -> Path:
+    """Expand ``~`` and collapse ``.``, ``..`` and mixed separators without touching the disk."""
+    return Path(os.path.normpath(Path(value).expanduser()))
+
+
+def mirror_pair(output_dir: str, mirror_dir: str) -> tuple[Path, Path]:
+    """Pair a local folder with the mirror folder that corresponds to it.
+
+    Folder names that both paths end with are the same place on both sides, so they are stripped:
+    ``D:/Music/Covers/Artist`` with ``//nas/backup/Music/Covers/Artist`` pairs ``D:/`` with
+    ``//nas/backup``. Otherwise a mirror named like a folder above the local one is that folder,
+    as in ``D:/Music/Covers/Artist`` with ``//nas/Music``, which pairs ``D:/Music``. Failing both,
+    the mirror holds the local folder, as in ``D:/Downloads/Artist`` with ``//nas/Audio``.
+    """
+    local, mirror = clean_path(output_dir), clean_path(mirror_dir)
+    widened = widen_pair(local, mirror)
+    if widened != (local, mirror):
+        return widened
+    if mirror.name:
+        for ancestor in local.parents:
+            if ancestor.name and same_folder_name(ancestor.name, mirror.name):
+                return widen_pair(ancestor, mirror)
+    return widen_pair(local.parent, mirror)
+
+
+def same_folder_name(first: str, second: str) -> bool:
+    return os.path.normcase(first) == os.path.normcase(second)
+
+
+def widen_pair(local: Path, mirror: Path) -> tuple[Path, Path]:
+    """Move a pair up while both sides have the same folder name, so that any local folder below
+    the common part, including folders above the one first chosen, has a known mirror."""
+    while local.name and mirror.name and same_folder_name(local.name, mirror.name):
+        local, mirror = local.parent, mirror.parent
+    return local, mirror
+
+
+def sync_pair(settings: Settings) -> tuple[Path, Path]:
+    if settings.sync_local_root and settings.sync_library_root:
+        return widen_pair(clean_path(settings.sync_local_root), clean_path(settings.sync_library_root))
+    # Settings from before the pair: the mirror root holds the local folder.
+    return widen_pair(clean_path(settings.output_dir).parent, clean_path(str(infer_sync_library_root(settings))))
+
+
 def resolve_sync_target(settings: Settings) -> Path:
-    source = Path(settings.output_dir).expanduser()
     target_root = Path(settings.sync_dir).expanduser()
     if not settings.sync_match_output_folder:
         return target_root
-    return infer_sync_library_root(settings) / source.name
+    source = clean_path(settings.output_dir)
+    local_root, mirror_root = sync_pair(settings)
+    try:
+        return mirror_root / source.relative_to(local_root)
+    except ValueError:
+        # A local folder outside the pair, such as another drive, keeps its folder name.
+        return mirror_root / source.name
 
 
 # NAS and FAT file systems store modification times with up to two seconds of rounding.

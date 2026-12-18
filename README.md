@@ -4,7 +4,7 @@ A desktop app for Windows and Linux for downloading music and video with yt-dlp 
 optionally, spotDL. Paste a link, choose a format and a folder, and download. Review an artist's
 releases, cut sponsor segments and mirror your library to a NAS from the same queue.
 
-Version **0.3.1**, a public prerelease. Distributed as a source zip, not a standalone program.
+Version **0.3.2**, a public prerelease. Distributed as a source zip, not a standalone program.
 Not affiliated with yt-dlp, YouTube, Spotify or spotDL.
 
 ![yt-dlp Studio Simple view](docs/assets/gui-simple.png)

@@ -89,6 +89,7 @@ def run_cli(args: argparse.Namespace) -> int:
     if args.sync_dir is not None:
         settings.sync_dir = args.sync_dir
         settings.sync_library_root = ""
+        settings.sync_local_root = ""
         settings.sync_enabled = bool(args.sync_dir)
     if args.sync_flat:
         settings.sync_match_output_folder = False
