@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Write the release checksum file with Unix line endings, so `sha256sum -c` accepts it on Linux.
+
 ## 0.3.0 - 2026-12-18
 
 - Add Linux support: `setup.sh` installs or updates the app, checks Python, Tk, FFmpeg and a JavaScript runtime, and can add an application menu entry; `run-gui.sh` starts it. Settings follow the XDG location (`~/.config/ytdlp-studio`), folders open in the desktop's file manager and repair messages name the right setup command for each platform.

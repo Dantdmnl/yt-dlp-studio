@@ -100,7 +100,8 @@ def build_release(output: Path, tag: str | None = None, root: Path = ROOT) -> Pa
                 else:
                     package.write(path, arcname=name)
         digest = hashlib.sha256(temporary.read_bytes()).hexdigest()
-        temporary_checksum.write_text(f"{digest}  {archive.name}\n", encoding="ascii")
+        # LF on every platform, so `sha256sum -c` also accepts a checksum built on Windows.
+        temporary_checksum.write_text(f"{digest}  {archive.name}\n", encoding="ascii", newline="\n")
         temporary.replace(archive)
         temporary_checksum.replace(checksum)
     finally:
