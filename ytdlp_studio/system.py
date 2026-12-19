@@ -34,7 +34,8 @@ def ffmpeg_hint() -> str:
 
 def open_folder(path: Path) -> None:
     """Open a folder in the platform's file manager."""
-    if IS_WINDOWS:
+    # sys.platform lets type checkers on other systems see that os.startfile exists here.
+    if IS_WINDOWS and sys.platform == "win32":
         os.startfile(path)
         return
     opener = "open" if sys.platform == "darwin" else "xdg-open"
