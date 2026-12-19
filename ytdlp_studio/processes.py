@@ -3,6 +3,7 @@
 import os
 import signal
 import subprocess
+from typing import Any
 
 # Defined only on Windows; the fallback keeps Windows code paths testable elsewhere.
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
@@ -13,7 +14,8 @@ def hide_child_windows() -> None:
     if os.name != "nt" or getattr(subprocess.Popen, "_studio_hidden", False):
         return
     import inspect
-    original = subprocess.Popen._execute_child
+    # _execute_child is private to Popen; it is the one place every way of starting a process passes.
+    original = getattr(subprocess.Popen, "_execute_child")  # noqa: B009
     signature = inspect.signature(original)
 
     def execute(self, *args, **kwargs):
@@ -27,7 +29,7 @@ def hide_child_windows() -> None:
         return original(*bound.args, **bound.kwargs)
 
     # Existing asyncio/yt-dlp subclasses inherit this too, even if imported earlier.
-    subprocess.Popen._execute_child = execute
+    setattr(subprocess.Popen, "_execute_child", execute)  # noqa: B010
     def system(command):
         if isinstance(command, (str, bytes)) and not command.strip():
             return 0
@@ -35,7 +37,7 @@ def hide_child_windows() -> None:
         return subprocess.call(os.fsdecode(command), shell=True)
 
     os.system = system
-    subprocess.Popen._studio_hidden = True
+    setattr(subprocess.Popen, "_studio_hidden", True)  # noqa: B010
 
 
 def own_process_tree(process):
@@ -90,7 +92,7 @@ def own_process_tree(process):
     return OwnedTree()
 
 
-def window_kwargs() -> dict:
+def window_kwargs() -> dict[str, Any]:
     if os.name == "nt":
         return {"creationflags": CREATE_NO_WINDOW}
     return {"start_new_session": True}

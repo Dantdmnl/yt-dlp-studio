@@ -19,6 +19,7 @@ import uuid
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path, PureWindowsPath
+from typing import Any
 from urllib.parse import urlparse
 
 from .catalogue import request_catalogue, spotify_id
@@ -150,7 +151,7 @@ class DuplicatePlan:
     scanned: int
 
 
-def subprocess_window_kwargs() -> dict[str, int]:
+def subprocess_window_kwargs() -> dict[str, Any]:
     return window_kwargs()
 
 
@@ -853,7 +854,7 @@ def metadata_duplicate_key(path: Path) -> str:
     return f"{normalized_artist} {normalized_title}".strip()
 
 
-def first_tag(audio: object, key: str) -> str:
+def first_tag(audio: Any, key: str) -> str:
     try:
         values = audio.get(key, [])
     except AttributeError:
@@ -921,28 +922,28 @@ def build_duplicate_plan(output_dir: str, exact_only: bool = False) -> Duplicate
                 sizes.setdefault(path.stat().st_size, []).append(path)
             except OSError:
                 continue
-        buckets: dict[tuple[int, str], list[Path]] = {}
+        identical: dict[tuple[int, str], list[Path]] = {}
         for size, same_size in sizes.items():
             if len(same_size) < 2:
                 continue
             for path in same_size:
                 try:
-                    buckets.setdefault((size, file_hash(path)), []).append(path)
+                    identical.setdefault((size, file_hash(path)), []).append(path)
                 except OSError:
                     continue
-        for bucket in buckets.values():
+        for bucket in identical.values():
             if len(bucket) < 2:
                 continue
             ordered = sorted(bucket, key=duplicate_score, reverse=True)
             groups.append((ordered[0], ordered[1:]))
     else:
-        buckets: dict[tuple[int, str], list[tuple[Path, bool]]] = {}
+        similar: dict[str, list[tuple[Path, bool]]] = {}
         for path in candidates:
             for key, primary in duplicate_keys(path):
-                buckets.setdefault((0, key), []).append((path, primary))
+                similar.setdefault(key, []).append((path, primary))
 
         seen_group_keys: set[frozenset[Path]] = set()
-        for bucket_items in buckets.values():
+        for bucket_items in similar.values():
             bucket = list(dict.fromkeys(path for path, _primary in bucket_items))
             if len(bucket) < 2:
                 continue

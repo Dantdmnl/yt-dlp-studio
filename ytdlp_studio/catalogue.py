@@ -42,7 +42,7 @@ def unpack_item(item: dict) -> dict:
 
 
 def inspect_spotify(url: str, client=None) -> dict:
-    kind = None
+    kind, identity = None, ""
     for candidate in ("track", "album", "playlist", "artist"):
         try:
             identity = spotify_id(url, candidate)
@@ -78,13 +78,16 @@ def inspect_spotify(url: str, client=None) -> dict:
 
 
 def search_spotify(query: str, kind: str, offset: int, limit: int, client=None) -> dict:
-    if client is None:
-        from spotapi import Artist, Song
-        client = Artist() if kind == "artists" else Song()
     if kind == "artists":
+        if client is None:
+            from spotapi import Artist
+            client = Artist()
         response = client.query_artists(query, limit=limit, offset=offset)
         key, entity = "artists", "artist"
     else:
+        if client is None:
+            from spotapi import Song
+            client = Song()
         response = client.query_songs(query, limit=limit, offset=offset)
         key, entity = "tracksV2", "track"
     page = response.get("data", {}).get("searchV2", {}).get(key)
