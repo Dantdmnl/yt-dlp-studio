@@ -643,7 +643,9 @@ class StudioApp(tk.Tk):
             self.preview_info_label.configure(wraplength=max(400, event.width - 220))
             if hasattr(self, "simple_mirror_row"):
                 for column in (2, 3):
-                    self.simple_mirror_row.columnconfigure(column, minsize=self.simple_panel.grid_bbox(column, 0)[2])
+                    bbox = self.simple_panel.grid_bbox(column, 0)
+                    if bbox:
+                        self.simple_mirror_row.columnconfigure(column, minsize=bbox[2])
 
     def _link_changed(self) -> None:
         if self.preview_timer is not None:

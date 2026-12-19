@@ -31,8 +31,9 @@ def configure_spotdl(report: Path | None = None) -> None:
         print(f"yt-dlp warning: {message}", file=sys.stderr, flush=True)
         return original_warning(self, message)
 
-    YTDLLogger.error = error
-    YTDLLogger.warning = warning
+    # Patch the class so every logger yt-dlp creates reports to the app.
+    setattr(YTDLLogger, "error", error)  # noqa: B010
+    setattr(YTDLLogger, "warning", warning)  # noqa: B010
     if report is None:
         return
     from mutagen import File, MutagenError
@@ -42,19 +43,19 @@ def configure_spotdl(report: Path | None = None) -> None:
     async def download(self, song):
         result = await original_download(self, song)
         resolved_song, path = result
-        valid = False
+        valid_path = None
         candidates = ([path] if path is not None else []) + list(self.known_songs.get(resolved_song.url, []))
         for candidate in candidates:
             try:
                 media = File(candidate)
-                valid = media is not None and getattr(media.info, "length", 0) > 0
-                if valid:
-                    path = candidate
+                if media is not None and getattr(media.info, "length", 0) > 0:
+                    valid_path = candidate
                     break
             except (OSError, ValueError, MutagenError):
                 pass
+        valid = valid_path is not None
         failed = any(resolved_song.url in message for message in self.errors) if resolved_song.url else False
-        record = {"url": resolved_song.url, "path": str(Path(path).resolve()) if valid else None,
+        record = {"url": resolved_song.url, "path": str(Path(valid_path).resolve()) if valid_path is not None else None,
                   "status": "completed" if valid else "failed" if failed or path is not None else "skipped"}
         with report.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(record, ensure_ascii=False) + "\n")

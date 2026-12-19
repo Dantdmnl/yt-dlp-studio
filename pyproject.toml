@@ -12,6 +12,12 @@ ignore = ["SIM117", "RUF005", "PLW1510"]
 [tool.ruff.lint.isort]
 known-first-party = ["ytdlp_studio", "tools", "tests"]
 
+[tool.pyright]
+# The same checks as the VS Code Python extension (Pylance), for the application package.
+include = ["ytdlp_studio"]
+pythonVersion = "3.10"
+typeCheckingMode = "standard"
+
 [tool.coverage.run]
 source = ["ytdlp_studio"]
 branch = true

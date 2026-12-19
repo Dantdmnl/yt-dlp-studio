@@ -28,6 +28,7 @@ See [docs/development.md](docs/development.md#setup-and-checks) for the full lis
 
 ```powershell
 .\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m pyright
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 ```
 

@@ -35,6 +35,7 @@ On Linux, run `./setup.sh --spotify --yes` and use `.venv/bin/python` instead of
 .\install.ps1 -Spotify -NoPause
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m pyright
 .\.venv\Scripts\python.exe -B -m coverage run -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe -B -m coverage run --append tests/gui_smoke.py --no-screenshots
 .\.venv\Scripts\python.exe -B -m coverage run --append tests/integration_local.py
